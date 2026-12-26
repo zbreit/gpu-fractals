@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://dsuw307ln78mj"]
+[gd_scene format=3 uid="uid://dsuw307ln78mj"]
 
 [ext_resource type="Shader" uid="uid://dqpt1pbqlmbgk" path="res://mandelbrot.gdshader" id="1_mosox"]
 [ext_resource type="Script" uid="uid://cwabnqfe4pn78" path="res://mouse_zoom.gd" id="3_srgv2"]
@@ -8,7 +8,7 @@ shader = ExtResource("1_mosox")
 
 [sub_resource type="CanvasTexture" id="CanvasTexture_mosox"]
 
-[node name="TextureRect" type="TextureRect"]
+[node name="TextureRect" type="TextureRect" unique_id=593908514]
 material = SubResource("ShaderMaterial_hh24k")
 anchors_preset = 15
 anchor_right = 1.0
