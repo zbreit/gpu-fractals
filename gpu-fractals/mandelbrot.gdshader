@@ -4,8 +4,10 @@ const int MAX_ITERS = 255;
 const float ESCAPE_MAG_SQUARED = 4.0;
 
 // Takes the form (x0, y0, x1, y1), where x0, y0 is the top left
-// of the bounds and (x1, y1)
-instance uniform vec4 mandelbrot_bounds = vec4(-2.0, -2.0, 2.0, 2.0);
+// of the bounds and (x1, y1) is the bottom-right of the bounds.
+// +x points right and +y points up, matching math conventions for
+// the mandelbrot set.
+instance uniform vec4 mandelbrot_bounds = vec4(-2.0, 2.0, 2.0, -2.0);
 
 struct Complex {
 	float real;
@@ -51,11 +53,10 @@ void fragment() {
 	float x1 = mandelbrot_bounds[2];
 	float y1 = mandelbrot_bounds[3];
 
-	// Note: UV goes from top left (0, 0) to bottom right (1, 1)
-	// The input coordinate system go from top left (-1, 1) to bottom right (0, 0).
-	// While the x-coordinate is increasing, the y -coordinate is decreasing, requiring
-	// a sign flip.
-	Complex c = Complex(x0 + (x1 - x0) * UV[0], y0 + (y1 - y0) * UV[1]);
+	// Note: UV goes from top left (0, 0) to bottom right (1, 1), which
+	// matches the convention from the bounds that (x0, y0) is the top-left
+	// corner and (x1, y1) is the bottom-right corner.
+	Complex c = Complex(x0 + (x1 - x0) * UV.x, y0 + (y1 - y0) * UV.y);
 
 	int i = mandelbrot(c);
 

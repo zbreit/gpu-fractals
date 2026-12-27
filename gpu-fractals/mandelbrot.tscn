@@ -6,15 +6,15 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hh24k"]
 shader = ExtResource("1_mosox")
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_mosox"]
+[sub_resource type="CanvasTexture" id="CanvasTexture_srgv2"]
 
 [node name="TextureRect" type="TextureRect" unique_id=593908514]
 material = SubResource("ShaderMaterial_hh24k")
+instance_shader_parameters/mandelbrot_bounds = Vector4(3.306, 2, -3.806, -2)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = SubResource("CanvasTexture_mosox")
-stretch_mode = 6
+texture = SubResource("CanvasTexture_srgv2")
 script = ExtResource("3_srgv2")
