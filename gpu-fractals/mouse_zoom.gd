@@ -3,6 +3,9 @@ extends TextureRect
 var window_rect: Rect2
 var current_bounds: Vector4
 var init_bounds: Vector4
+var is_dragging: bool = false
+var drag_start_point: Vector2
+var drag_start_bounds: Vector4
 
 ## Updates the bounds to match the aspect ratio, growing the bounds in the longer dimension
 ## and keeping the subject centered.
@@ -64,7 +67,24 @@ func _input(event):
 		if event.keycode == KEY_R or event.keycode == KEY_ESCAPE:
 			current_bounds = init_bounds
 			set_instance_shader_parameter("mandelbrot_bounds", current_bounds)
-	if event is InputEventMouseButton and event.pressed:
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		# Handle drag start/end events
+		if event.is_released():
+			is_dragging = false
+		elif event.is_pressed() and not is_dragging:
+			is_dragging = true
+			drag_start_point = event.position
+			drag_start_bounds = current_bounds
+	elif event is InputEventMouseMotion and is_dragging:
+		# Handle drag motion
+		var distance = event.position - drag_start_point
+		var w = drag_start_bounds[2] - drag_start_bounds[0]
+		var h = drag_start_bounds[3] - drag_start_bounds[1]
+		var x0 = drag_start_bounds[0] - w * distance.x / window_rect.size.x
+		var y0 = drag_start_bounds[1] - h * distance.y / window_rect.size.y
+		set_bounds(Vector4(x0, y0, x0 + w, y0 + h))
+	elif event is InputEventMouseButton and event.pressed:
+		# Handle zoom event
 		var mouse_point = event.position
 		var zoom
 
