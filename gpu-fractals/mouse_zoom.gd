@@ -52,21 +52,19 @@ func on_resize():
 
 func _ready():
 	# Init Mandelbrot bounds from the designer
-	current_bounds = get_instance_shader_parameter("mandelbrot_bounds")
+	init_bounds = get_instance_shader_parameter("mandelbrot_bounds")
+	current_bounds = init_bounds
 
 	get_tree().get_root().size_changed.connect(on_resize)
 
 	# Call on_resize manually once, to adjust the bounds
 	on_resize()
 
-	# Update initial bounds only after adjusting the bounds through on_resize.
-	init_bounds = current_bounds
-
 func _input(event):
 	if event is InputEventKey and event.is_released():
 		if event.keycode == KEY_R or event.keycode == KEY_ESCAPE:
 			current_bounds = init_bounds
-			set_instance_shader_parameter("mandelbrot_bounds", current_bounds)
+			on_resize() # Need to resize the initial bounds in case the window has changed since startup
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		# Handle drag start/end events
 		if event.is_released():
