@@ -12,7 +12,7 @@ public partial class FractalViewer : TextureRect
 
 		GetTree().Root.SizeChanged += OnResize;
 
-		// Call on_resize manually once, to adjust the bounds
+		// Call OnResize manually once, to adjust the bounds
 		OnResize();
 	}
 
@@ -65,22 +65,22 @@ public partial class FractalViewer : TextureRect
 
 				var x = MapRange(mousePoint.X, _windowRect.Position.X, _windowRect.Size.X, _currentBounds[0], _currentBounds[2] - _currentBounds[0]);
 				var y = MapRange(mousePoint.Y, _windowRect.Position.Y, _windowRect.Size.Y, _currentBounds[1], _currentBounds[3] - _currentBounds[1]);
-				var new_bounds = ZoomTo(_currentBounds, new Vector2(x, y), zoom);
-				SetBounds(new_bounds);
+				var newBounds = ZoomTo(_currentBounds, new Vector2(x, y), zoom);
+				SetBounds(newBounds);
 				break;
 		}
 	}
 
-	private static Vector4 MatchAspectRatio(Vector4 bounds, float aspect_ratio)
+	private static Vector4 MatchAspectRatio(Vector4 bounds, float aspectRatio)
 	{
 		var h = bounds[3] - bounds[1];
 		var w = bounds[2] - bounds[0];
-		var old_ratio = w / h;
+		var oldRatio = Math.Abs(w / h);
 
 		// Width > height
-		if (aspect_ratio > 1)
+		if (aspectRatio > 1)
 		{
-			var W = w / old_ratio * aspect_ratio;
+			var W = w / oldRatio * aspectRatio;
 			var x0 = bounds[0] + (w - W) / 2;
 			var x1 = x0 + W;
 			return new Vector4(
@@ -91,7 +91,7 @@ public partial class FractalViewer : TextureRect
 			);
 		}
 
-		var H = h * old_ratio / aspect_ratio;
+		var H = h * oldRatio / aspectRatio;
 		var y0 = bounds[1] + (h - H) / 2;
 		var y1 = y0 + H;
 		return new Vector4(
@@ -105,15 +105,15 @@ public partial class FractalViewer : TextureRect
 	private void OnResize()
 	{
 		_windowRect = GetViewportRect();
-		var aspect_ratio = _windowRect.Size.X / _windowRect.Size.Y;
-		GD.Print($"Updating bounds {_currentBounds} to aspect ratio {aspect_ratio}");
-		var new_bounds = MatchAspectRatio(_currentBounds, aspect_ratio);
-		SetBounds(new_bounds);
+		var aspectRatio = _windowRect.Size.X / _windowRect.Size.Y;
+		GD.Print($"Updating bounds {_currentBounds} to aspect ratio {aspectRatio}");
+		var newBounds = MatchAspectRatio(_currentBounds, aspectRatio);
+		SetBounds(newBounds);
 	}
 
-	private void SetBounds(Vector4 new_bounds)
+	private void SetBounds(Vector4 newBounds)
 	{
-		_currentBounds = new_bounds;
+		_currentBounds = newBounds;
 		SetInstanceShaderParameter(FRACTAL_BOUNDS, _currentBounds);
 		GD.Print($"New bounds {_currentBounds}");
 	}
