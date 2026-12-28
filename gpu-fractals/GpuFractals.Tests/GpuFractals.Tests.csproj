@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\GpuFractals\GpuFractals.csproj" />
+    <ProjectReference Include="..\GpuFractals.Core\GpuFractals.Core.csproj" />
   </ItemGroup>
 
 </Project>

@@ -8,7 +8,7 @@
 			"preLaunchTask": "dotnet: build",
 			"program": "godot",
 			"args": [],
-			"cwd": "${workspaceFolder}",
+			"cwd": "${workspaceFolder}/gpu-fractals/GpuFractals.Godot",
 			"stopAtEntry": false,
 		}
 	]
