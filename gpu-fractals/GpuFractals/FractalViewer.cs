@@ -1,6 +1,8 @@
 using Godot;
 using System;
 
+namespace GpuFractals;
+
 public partial class FractalViewer : TextureRect
 {
 	// Called when the node enters the scene tree for the first time.

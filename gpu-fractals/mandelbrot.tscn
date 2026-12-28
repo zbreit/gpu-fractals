@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dsuw307ln78mj"]
 
 [ext_resource type="Shader" uid="uid://dqpt1pbqlmbgk" path="res://mandelbrot.gdshader" id="1_mosox"]
-[ext_resource type="Script" uid="uid://cid4t5kv5golu" path="res://FractalViewer.cs" id="2_mosox"]
+[ext_resource type="Script" uid="uid://cid4t5kv5golu" path="res://GpuFractals/FractalViewer.cs" id="2_mosox"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hh24k"]
 shader = ExtResource("1_mosox")

@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="gpu-fractals"
+config/name="GpuFractals"
 run/main_scene="uid://dsuw307ln78mj"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 config/icon="res://icon.svg"
