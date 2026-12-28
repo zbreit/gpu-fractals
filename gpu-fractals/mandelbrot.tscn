@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dsuw307ln78mj"]
 
 [ext_resource type="Shader" uid="uid://dqpt1pbqlmbgk" path="res://mandelbrot.gdshader" id="1_mosox"]
-[ext_resource type="Script" uid="uid://cwabnqfe4pn78" path="res://mouse_zoom.gd" id="3_srgv2"]
+[ext_resource type="Script" uid="uid://cid4t5kv5golu" path="res://FractalViewer.cs" id="2_mosox"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hh24k"]
 shader = ExtResource("1_mosox")
@@ -10,11 +10,11 @@ shader = ExtResource("1_mosox")
 
 [node name="TextureRect" type="TextureRect" unique_id=593908514]
 material = SubResource("ShaderMaterial_hh24k")
-instance_shader_parameters/mandelbrot_bounds = Vector4(3.306, 2, -3.806, -2)
+instance_shader_parameters/fractal_bounds = Vector4(-3.806, 2, 3.306, -2)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 texture = SubResource("CanvasTexture_srgv2")
-script = ExtResource("3_srgv2")
+script = ExtResource("2_mosox")

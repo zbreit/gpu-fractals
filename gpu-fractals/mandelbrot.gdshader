@@ -7,7 +7,7 @@ const float ESCAPE_MAG_SQUARED = 4.0;
 // of the bounds and (x1, y1) is the bottom-right of the bounds.
 // +x points right and +y points up, matching math conventions for
 // the mandelbrot set.
-instance uniform vec4 mandelbrot_bounds = vec4(-2.0, 2.0, 2.0, -2.0);
+instance uniform vec4 fractal_bounds = vec4(-2.0, 2.0, 2.0, -2.0);
 
 struct Complex {
 	float real;
@@ -48,10 +48,10 @@ int mandelbrot(Complex c) {
 
 void fragment() {
 	// Called for every pixel the material is visible on.
-	float x0 = mandelbrot_bounds[0];
-	float y0 = mandelbrot_bounds[1];
-	float x1 = mandelbrot_bounds[2];
-	float y1 = mandelbrot_bounds[3];
+	float x0 = fractal_bounds[0];
+	float y0 = fractal_bounds[1];
+	float x1 = fractal_bounds[2];
+	float y1 = fractal_bounds[3];
 
 	// Note: UV goes from top left (0, 0) to bottom right (1, 1), which
 	// matches the convention from the bounds that (x0, y0) is the top-left
