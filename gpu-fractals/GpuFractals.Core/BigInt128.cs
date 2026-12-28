@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Text;
 
@@ -7,11 +8,14 @@ namespace GpuFractals;
 /// <summary>
 /// A big integer class with a fixed number of bytes
 /// </summary>
-public struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
+public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 {
+	public static readonly BigInt128 MaxValue = new(1, [uint.MaxValue, uint.MaxValue, uint.MaxValue, uint.MaxValue]);
+	public static readonly BigInt128 MinValue = -MaxValue;
+
 	public BigInt128(uint num)
 	{
-		_nums[0] = num;
+		_nums = [num, 0u, 0u, 0u];
 		_sign = 1;
 	}
 
@@ -19,78 +23,75 @@ public struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 	{
 		if (num >= 0)
 		{
-			_nums[0] = (uint)num;
+			_nums = [(uint)num, 0, 0, 0];
 			_sign = 1;
 		}
 		else
 		{
-			_nums[0] = (uint)(-num);
+			_nums = [(uint)-num, 0, 0, 0];
 			_sign = -1;
 		}
 	}
 
-	public BigInt128(int sign, uint[] nums)
+	public BigInt128(int sign, ImmutableArray<uint> nums)
 	{
 		Debug.Assert(Math.Abs(sign) == 1);
 		Debug.Assert(nums.Length == LENGTH);
 
 		_sign = sign;
-		Array.Copy(nums, _nums, LENGTH);
+		_nums = nums;
 	}
 
 	public BigInt128(BigInt128 other)
 	{
-		Copy(other);
-	}
-
-	public void Copy(BigInt128 other)
-	{
 		this = other;
-
-		// Deep copy the numbers
-		Array.Copy(other._nums, _nums, LENGTH);
 	}
 
-	public void Negate()
+	public readonly BigInt128 Negate()
 	{
-		_sign = -_sign;
+		return new BigInt128(-_sign, _nums);
 	}
 
-	public void Add(BigInt128 right)
+	public readonly BigInt128 Add(BigInt128 right)
 	{
-		if (_sign != right._sign)
+		switch (_sign.CompareTo(right._sign))
 		{
-			right.Negate();
-			Subtract(right);
-			return;
+			case > 0:
+				return Subtract(right.Negate());
+			case < 0:
+				return right.Subtract(Negate());
 		}
+
+		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
 
 		uint carry = 0;
 		for (int i = 0; i < LENGTH; i++)
 		{
 			var sum = _nums[i] + right._nums[i] + carry;
 			carry = (sum < _nums[i] || sum < right._nums[i]) ? 1u : 0;
-			_nums[i] = sum;
+			builder.Add(sum);
 		}
+
+		return new BigInt128(_sign, builder.MoveToImmutable());
 	}
 
-	public void Subtract(BigInt128 right)
+	public BigInt128 Subtract(BigInt128 right)
 	{
-		if (_sign != right._sign)
+		switch (_sign.CompareTo(right._sign))
 		{
-			right.Negate();
-			Add(right);
-			return;
+			case > 0:
+			case < 0:
+				return Add(right.Negate());
 		}
 
-		// Subtracting away a larger number, so we have to flip signs
-		if (CompareTo(right) < 0)
+		// Subtracting away a larger magnitude number, so we have to flip the
+		// direction of subtraction.
+		if (CompareMagnitudes(right) < 0)
 		{
-			right.Subtract(this);
-			Copy(right);
-			_sign = -_sign;
-			return;
+			return right.Subtract(this).Negate();
 		}
+
+		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
 
 		// At this point, we know that the signs match and
 		// magnitude(this) >= magnitude(right). We can safely subtract.
@@ -99,32 +100,48 @@ public struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		{
 			var result = _nums[i] - borrow - right._nums[i];
 
-			// We have a borrow if our result is larger than we were or
-			// If we had nothing to borrow against.
-			borrow = (result > _nums[i] || _nums[i] < borrow) ? 1u : 0;
-			_nums[i] = result;
+			// We have to borrow from the next digit if our result is ever larger than
+			// the current minuend.
+			borrow = (result > _nums[i]) ? 1u : 0;
+			builder.Add(result);
 		}
 
 		Debug.Assert(borrow == 0);
+
+		return new BigInt128(_sign, builder.MoveToImmutable());
 	}
 
-	// public static BigInt128 operator +(BigInt128 left, BigInt128 right)
-	// {
-	// 	left.Add(right);
-	// 	return left;
-	// }
+	public static BigInt128 operator +(BigInt128 left, BigInt128 right)
+	{
+		return left.Add(right);
+	}
 
-	// public static BigInt128 operator -(BigInt128 num)
-	// {
-	// 	num.Negate();
-	// 	return num;
-	// }
+	public static BigInt128 operator -(BigInt128 num)
+	{
+		return num.Negate();
+	}
 
-	// public static BigInt128 operator -(BigInt128 left, BigInt128 right)
-	// {
-	// 	left.Subtract(right);
-	// 	return left;
-	// }
+	public static BigInt128 operator -(BigInt128 left, BigInt128 right)
+	{
+		return left.Subtract(right);
+	}
+
+
+	public readonly int CompareMagnitudes(BigInt128 right)
+	{
+		for (int i = LENGTH - 1; i >= 0; i--)
+		{
+			switch (_nums[i].CompareTo(right._nums[i]))
+			{
+				case > 0:
+					return 1;
+				case < 0:
+					return -1;
+			}
+		}
+
+		return 0;
+	}
 
 	public readonly int CompareTo(BigInt128 right)
 	{
@@ -161,14 +178,14 @@ public struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 
 		builder.Append("0x");
 
-		bool hasNum = false;
+		bool nonZero = false;
 
-		for (Int32 i = LENGTH - 1; i >= 0; i--)
+		for (int i = LENGTH - 1; i >= 0; i--)
 		{
-			if (hasNum || _nums[i] != 0)
+			if (nonZero || _nums[i] != 0 || i == 0)
 			{
 				builder.Append($"{_nums[i]:X4}");
-				hasNum = true;
+				nonZero = true;
 			}
 		}
 
@@ -180,16 +197,37 @@ public struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		return CompareTo(other) == 0;
 	}
 
+	public override readonly bool Equals(object? obj)
+	{
+		return obj is BigInt128 @int && Equals(@int);
+	}
+
+	public static bool operator ==(BigInt128 left, BigInt128 right)
+	{
+		return left.Equals(right);
+	}
+
+	public static bool operator !=(BigInt128 left, BigInt128 right)
+	{
+		return !(left == right);
+	}
+
+	public override int GetHashCode()
+	{
+		throw new NotImplementedException();
+		// throw HashCode.Combine(_sign.GetHashCode(), _nums.GetHashCode());
+	}
+
 	private const int LENGTH = 4;
 
 	/// <summary>
 	/// The internal numbers, stored from least-to-most significant.
 	/// Stored as uint32 values so we can do overflow detection.
 	/// </summary>
-	private uint[] _nums = new uint[LENGTH];
+	private readonly ImmutableArray<uint> _nums;
 
 	/// <summary>
 	/// Sign of the number, either +/- 1.
 	/// </summary>
-	private int _sign;
+	private readonly int _sign;
 }
