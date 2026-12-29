@@ -3,11 +3,17 @@ shader_type canvas_item;
 const int MAX_ITERS = 255;
 const float ESCAPE_MAG_SQUARED = 4.0;
 
+group_uniforms fractal_bounds;
+
 // Takes the form (x0, y0, x1, y1), where x0, y0 is the top left
 // of the bounds and (x1, y1) is the bottom-right of the bounds.
 // +x points right and +y points up, matching math conventions for
 // the mandelbrot set.
-instance uniform vec4 fractal_bounds = vec4(-2.0, 2.0, 2.0, -2.0);
+instance uniform uvec4 x0;
+instance uniform uvec4 x1;
+instance uniform uvec4 y0;
+instance uniform uvec4 y1;
+instance uniform bvec4 signs;
 
 struct Complex {
 	float real;
@@ -47,25 +53,19 @@ int mandelbrot(Complex c) {
 }
 
 void fragment() {
-	// Called for every pixel the material is visible on.
-	float x0 = fractal_bounds[0];
-	float y0 = fractal_bounds[1];
-	float x1 = fractal_bounds[2];
-	float y1 = fractal_bounds[3];
-
 	// Note: UV goes from top left (0, 0) to bottom right (1, 1), which
 	// matches the convention from the bounds that (x0, y0) is the top-left
 	// corner and (x1, y1) is the bottom-right corner.
-	Complex c = Complex(x0 + (x1 - x0) * UV.x, y0 + (y1 - y0) * UV.y);
+	// Complex c = Complex(x0 + (x1 - x0) * UV.x, y0 + (y1 - y0) * UV.y);
 
-	int i = mandelbrot(c);
+	// int i = mandelbrot(c);
 
-	if (i < 0) {
-		COLOR = vec4(0, 0, 0, 1);
-	}
-	else {
-		float percent = float(i) / float(MAX_ITERS);
-		//float percent = 1.0;
-		COLOR = vec4(percent, percent / 2.0, percent / 4.0, 1);
-	}
+	// if (i < 0) {
+	// 	COLOR = vec4(0, 0, 0, 1);
+	// }
+	// else {
+	// 	float percent = float(i) / float(MAX_ITERS);
+	// 	//float percent = 1.0;
+	// 	COLOR = vec4(percent, percent / 2.0, percent / 4.0, 1);
+	// }
 }

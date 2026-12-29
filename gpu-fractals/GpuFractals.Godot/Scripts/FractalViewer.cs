@@ -1,7 +1,37 @@
 using Godot;
+using GpuFractals.Core;
 using System;
 
 namespace GpuFractals;
+
+// public class GraphBounds
+// {
+// 	public FixedPoint8_120 x0;
+// 	public FixedPoint8_120 x1;
+// 	public FixedPoint8_120 y0;
+// 	public FixedPoint8_120 y1;
+
+// 	public static GraphBounds FromCanvasItem(CanvasItem canvasItem)
+// 	{
+// 		(Vector4I)canvasItem.GetInstanceShaderParameter(BOUNDS_X0);
+// 	}
+
+// 	public static void UpdateGraph(CanvasItem canvasItem)
+// 	{
+// 		(Vector4I)canvasItem.GetInstanceShaderParameter(BOUNDS_X0);
+// 	}
+
+// 	public static FixedPoint8_120 NumFromShaderParam(Variant val)
+// 	{
+// 		return
+// 	}
+
+// 	public const string BOUNDS_X0 = "x0";
+// 	public const string BOUNDS_X1 = "x1";
+// 	public const string BOUNDS_Y0 = "y0";
+// 	public const string BOUNDS_Y1 = "y0";
+// 	public const string SIGNS = "SIGNS";
+// }
 
 public partial class FractalViewer : TextureRect
 {
@@ -9,7 +39,7 @@ public partial class FractalViewer : TextureRect
 	public override void _Ready()
 	{
 		// Init the fractal bounds from the designer
-		_initBounds = (Vector4)GetInstanceShaderParameter(FRACTAL_BOUNDS);
+		_initBounds = (Vector4I)GetInstanceShaderParameter("fractal_bounds");
 		_currentBounds = _initBounds;
 
 		GetTree().Root.SizeChanged += OnResize;
@@ -116,7 +146,7 @@ public partial class FractalViewer : TextureRect
 	private void SetBounds(Vector4 newBounds)
 	{
 		_currentBounds = newBounds;
-		SetInstanceShaderParameter(FRACTAL_BOUNDS, _currentBounds);
+		SetInstanceShaderParameter("fractal_bounds", _currentBounds);
 		GD.Print($"New bounds {_currentBounds}");
 	}
 
@@ -166,7 +196,6 @@ public partial class FractalViewer : TextureRect
 		return new Vector4(x0, y0, x1, y1);
 	}
 
-	private const string FRACTAL_BOUNDS = "fractal_bounds";
 	private Rect2 _windowRect;
 	private Vector4 _currentBounds;
 	private Vector4 _initBounds;
