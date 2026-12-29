@@ -9,28 +9,28 @@ namespace GpuFractals;
 /// NOTE: There already exists a <see cref="Int128" /> class.
 /// This manual implementation is useful for testing the equivalent shader code, however.
 /// </summary>
-public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
+public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>, IComparable<int>
 {
 	public static readonly BigInt128 MaxValue = new(1, [uint.MaxValue, uint.MaxValue, uint.MaxValue, uint.MaxValue]);
 	public static readonly BigInt128 MinValue = -MaxValue;
 
 	public BigInt128(uint num)
 	{
-		_nums = [0u, 0u, 0u, num];
-		_sign = 1;
+		Nums = [0u, 0u, 0u, num];
+		Sign = 1;
 	}
 
 	public BigInt128(int num)
 	{
 		if (num >= 0)
 		{
-			_nums = [0, 0, 0, (uint)num];
-			_sign = 1;
+			Nums = [0, 0, 0, (uint)num];
+			Sign = 1;
 		}
 		else
 		{
-			_nums = [0, 0, 0, (uint)-num];
-			_sign = -1;
+			Nums = [0, 0, 0, (uint)-num];
+			Sign = -1;
 		}
 	}
 
@@ -39,8 +39,8 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		Debug.Assert(Math.Abs(sign) == 1);
 		Debug.Assert(nums.Length == LENGTH);
 
-		_sign = sign;
-		_nums = nums;
+		Sign = sign;
+		Nums = nums;
 	}
 
 	public BigInt128(BigInt128 other)
@@ -50,12 +50,12 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 
 	public readonly BigInt128 Negate()
 	{
-		return new BigInt128(-_sign, _nums);
+		return new BigInt128(-Sign, Nums);
 	}
 
 	public readonly BigInt128 Add(BigInt128 right)
 	{
-		switch (_sign.CompareTo(right._sign))
+		switch (Sign.CompareTo(right.Sign))
 		{
 			case > 0:
 				return Subtract(right.Negate());
@@ -68,19 +68,19 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		uint carry = 0;
 		for (int i = LENGTH - 1; i >= 0; i--)
 		{
-			var sum = _nums[i] + right._nums[i] + carry;
-			carry = (sum < _nums[i] || sum < right._nums[i]) ? 1u : 0;
+			var sum = Nums[i] + right.Nums[i] + carry;
+			carry = (sum < Nums[i] || sum < right.Nums[i]) ? 1u : 0;
 			builder.Add(sum);
 		}
 
 		builder.Reverse();
 
-		return new BigInt128(_sign, builder.MoveToImmutable());
+		return new BigInt128(Sign, builder.MoveToImmutable());
 	}
 
 	public BigInt128 Subtract(BigInt128 right)
 	{
-		switch (_sign.CompareTo(right._sign))
+		switch (Sign.CompareTo(right.Sign))
 		{
 			case > 0:
 			case < 0:
@@ -101,11 +101,11 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		uint borrow = 0;
 		for (int i = LENGTH - 1; i >= 0; i--)
 		{
-			var result = _nums[i] - borrow - right._nums[i];
+			var result = Nums[i] - borrow - right.Nums[i];
 
 			// We have to borrow from the next digit if our result is ever larger than
 			// the current minuend.
-			borrow = (result > _nums[i]) ? 1u : 0;
+			borrow = (result > Nums[i]) ? 1u : 0;
 			builder.Add(result);
 		}
 
@@ -113,7 +113,7 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 
 		builder.Reverse();
 
-		return new BigInt128(_sign, builder.MoveToImmutable());
+		return new BigInt128(Sign, builder.MoveToImmutable());
 	}
 
 	public BigInt128 Multiply(BigInt128 right)
@@ -125,14 +125,14 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		uint carry = 0;
 		for (int i = LENGTH - 1; i >= 0; i--)
 		{
-			var (prod, new_carry) = MulWithCarry(_nums[i], right._nums[i]);
+			var (prod, new_carry) = MulWithCarry(Nums[i], right.Nums[i]);
 			builder.Add(prod + carry);
 			carry = new_carry;
 		}
 
 		builder.Reverse();
 
-		return new BigInt128(_sign * right._sign, builder.MoveToImmutable());
+		return new BigInt128(Sign * right.Sign, builder.MoveToImmutable());
 	}
 
 	/// <summary>
@@ -160,14 +160,14 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 			else
 			{
 				int src = i - wholeShifts;
-				uint lo = _nums[src] >> partialShifts;
+				uint lo = Nums[src] >> partialShifts;
 				builder.Add(carry | lo);
 
-				carry = (_nums[src] << carryShifts) & carryMask;
+				carry = (Nums[src] << carryShifts) & carryMask;
 			}
 		}
 
-		return new BigInt128(_sign, builder.MoveToImmutable());
+		return new BigInt128(Sign, builder.MoveToImmutable());
 	}
 
 	/// <summary>
@@ -195,16 +195,16 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 			else
 			{
 				int src = i + wholeShifts;
-				uint hi = _nums[src] << partialShifts;
+				uint hi = Nums[src] << partialShifts;
 				builder.Add(hi | carry);
 
-				carry = (_nums[src] >> carryShifts) & carryMask;
+				carry = (Nums[src] >> carryShifts) & carryMask;
 			}
 		}
 
 		builder.Reverse();
 
-		return new BigInt128(_sign, builder.MoveToImmutable());
+		return new BigInt128(Sign, builder.MoveToImmutable());
 	}
 
 	public static BigInt128 operator +(BigInt128 left, BigInt128 right)
@@ -241,7 +241,7 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 	{
 		for (int i = 0; i < LENGTH; i++)
 		{
-			switch (_nums[i].CompareTo(right._nums[i]))
+			switch (Nums[i].CompareTo(right.Nums[i]))
 			{
 				case > 0:
 					return 1;
@@ -258,15 +258,15 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		bool isZero = true;
 		for (int i = 0; i < LENGTH; i++)
 		{
-			switch (_nums[i].CompareTo(right._nums[i]))
+			switch (Nums[i].CompareTo(right.Nums[i]))
 			{
 				case > 0:
-					return _sign == 1 ? 1 : -1;
+					return Sign == 1 ? 1 : -1;
 				case < 0:
-					return right._sign == -1 ? 1 : -1;
+					return right.Sign == -1 ? 1 : -1;
 			}
 
-			if (_nums[i] != 0)
+			if (Nums[i] != 0)
 			{
 				isZero = false;
 			}
@@ -274,32 +274,30 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 
 		// At this point, all the numbers were the same. If zero, the signs can differ.
 		// Otherwise, the signs can be compared.
-		return isZero ? 0 : _sign.CompareTo(right._sign);
+		return isZero ? 0 : Sign.CompareTo(right.Sign);
+	}
+
+	public UInt128 GetMagnitude()
+	{
+		UInt128 num = 0;
+
+		for (int i = 0; i < LENGTH; i++)
+		{
+			num |= (UInt128)Nums[i] << (BITS_PER_NUM * (LENGTH - i - 1));
+		}
+
+		return num;
 	}
 
 	public override string ToString()
 	{
-		var builder = new StringBuilder();
-
-		if (_sign < 0)
+		UInt128 magnitude = GetMagnitude();
+		if (Sign == -1)
 		{
-			builder.Append('-');
+			return $"-{magnitude:X}";
 		}
 
-		builder.Append("0x");
-
-		bool nonZero = false;
-
-		for (int i = 0; i < LENGTH; i++)
-		{
-			if (nonZero || _nums[i] != 0 || i == LENGTH - 1)
-			{
-				builder.Append($"{_nums[i]:X4}");
-				nonZero = true;
-			}
-		}
-
-		return builder.ToString();
+		return $"{magnitude:X}";
 	}
 
 	public readonly bool Equals(BigInt128 other)
@@ -324,8 +322,7 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 
 	public override int GetHashCode()
 	{
-		throw new NotImplementedException();
-		// throw HashCode.Combine(_sign.GetHashCode(), _nums.GetHashCode());
+		return HashCode.Combine(Sign, Nums);
 	}
 
 
@@ -364,6 +361,11 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		return (result, carry);
 	}
 
+	public int CompareTo(int other)
+	{
+		return CompareTo(new BigInt128(other));
+	}
+
 	private const int LENGTH = 4;
 
 	public const int BITS_PER_NUM = 32;
@@ -372,12 +374,12 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 	/// The internal numbers, stored from most-to-least significant.
 	/// The ordering of the numbers was chosen for enhanced readability
 	/// (i.e., so [0, 0, 0xDEAD, 0xBEEF] == 0xDEADBEEF).
-	/// Stored as uint32 values to match the hsader, which is limited to 32 bits.
+	/// Stored as uint32 values to match the shader, which is limited to 32 bits.
 	/// </summary>
-	private readonly ImmutableArray<uint> _nums;
+	public readonly ImmutableArray<uint> Nums;
 
 	/// <summary>
 	/// Sign of the number, either +/- 1.
 	/// </summary>
-	private readonly int _sign;
+	public readonly int Sign;
 }
