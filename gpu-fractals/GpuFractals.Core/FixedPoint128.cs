@@ -62,6 +62,14 @@ public readonly struct FixedPoint8_120 : IComparable<FixedPoint8_120>, IEquatabl
         return new FixedPoint8_120(Num - right.Num);
     }
 
+    public FixedPoint8_120 Multiply(FixedPoint8_120 right)
+    {
+        var result = BigInt128.MulWithCarry(Num, right.Num);
+        var hi = result.carry << WHOLE_BITS;
+        var lo = result.product >> DECIMAL_BITS;
+        return new FixedPoint8_120(hi | lo);
+    }
+
     public FixedPoint8_120 Negate()
     {
         return new FixedPoint8_120(-Num);
@@ -140,10 +148,10 @@ public readonly struct FixedPoint8_120 : IComparable<FixedPoint8_120>, IEquatabl
         return left.Subtract(right);
     }
 
-    // public static FixedPoint8_120 operator *(FixedPoint8_120 left, FixedPoint8_120 right)
-    // {
-    //     return left.Multiply(right);
-    // }
+    public static FixedPoint8_120 operator *(FixedPoint8_120 left, FixedPoint8_120 right)
+    {
+        return left.Multiply(right);
+    }
 
 
     public override int GetHashCode()

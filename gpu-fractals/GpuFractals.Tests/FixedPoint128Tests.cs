@@ -67,4 +67,20 @@ public class FixedPoint128Tests
         // Overflow
         Assert.AreEqual(new fp128(0.5), new fp128(255.5) - new fp128(-1));
     }
+
+
+    [TestMethod]
+    public void TestMultiplication()
+    {
+        Assert.AreEqual(new fp128(8), new fp128(4) * new fp128(2));
+        Assert.AreEqual(new fp128(21), new fp128(3) * new fp128(7));
+        Assert.AreEqual(new fp128(0.125), new fp128(0.5) * new fp128(0.25));
+        Assert.AreEqual(new fp128(-0.125), new fp128(-0.5) * new fp128(0.25));
+        Assert.AreEqual(new fp128(-0.125), new fp128(0.5) * new fp128(-0.25));
+        Assert.AreEqual(new fp128(0.125), new fp128(-0.5) * new fp128(-0.25));
+
+        // Test integer overflow examples (max = 255)
+        Assert.AreEqual(new fp128(0), new fp128(128) * new fp128(2));
+        Assert.AreEqual(new fp128(64), new fp128(2.5) * new fp128(128));
+    }
 }

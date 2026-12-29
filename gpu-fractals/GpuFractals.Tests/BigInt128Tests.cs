@@ -107,13 +107,13 @@ public sealed class BigInt128Tests
 	[TestMethod]
 	public void TestMulWithCarry()
 	{
-		Assert.AreEqual((100u, 0u), BigInt128.MulWithCarry(20, 5));
-		Assert.AreEqual((0u, 1u), BigInt128.MulWithCarry(1u << 31, 2));
+		Assert.AreEqual((100u, 0u), BigInt128.MulIntsWithCarry(20, 5));
+		Assert.AreEqual((0u, 1u), BigInt128.MulIntsWithCarry(1u << 31, 2));
 
 		ulong result = ((ulong)uint.MaxValue) * uint.MaxValue;
 		uint hi = (uint)(result >> 32);
 		uint lo = (uint)(result & uint.MaxValue);
-		Assert.AreEqual((lo, hi), BigInt128.MulWithCarry(uint.MaxValue, uint.MaxValue));
+		Assert.AreEqual((lo, hi), BigInt128.MulIntsWithCarry(uint.MaxValue, uint.MaxValue));
 	}
 
 	[TestMethod]
@@ -132,7 +132,7 @@ public sealed class BigInt128Tests
 		Assert.AreEqual(B(1, [0, 0, hi, lo]), B(uint.MaxValue) * B(uint.MaxValue));
 
 		// Confirm max overflow example
-		Assert.AreEqual(B(1, [hi + lo, hi + lo, hi + lo, lo]), BigInt128.MaxValue * BigInt128.MaxValue);
+		Assert.AreEqual(B(1), BigInt128.MaxValue * BigInt128.MaxValue);
 	}
 
 	[TestMethod]
@@ -142,8 +142,11 @@ public sealed class BigInt128Tests
 		Assert.AreEqual(B(1, [0, 0, 0, 0x1]), B(1, [0, 0, 0, 0x10]) >> 4);
 		Assert.AreEqual(B(1, [0, 1, 2, 3]), B(1, [1, 2, 3, 4]) >> 32);
 		Assert.AreEqual(B(1, [0, 1, 2, 3]), B(1, [2, 4, 6, 8]) >> 33);
+		Assert.AreEqual(B(1, [0, 0, 1, 2]), B(1, [1, 2, 3, 4]) >> 64);
 		Assert.AreEqual(B(1, [0x00123456, 0x789ABCDE, 0xF0123456, 0x789ABCDE]), B(1, [0x01234567, 0x89ABCDEF, 0x01234567, 0x89ABCDEF]) >> 4);
 		Assert.AreEqual(B(1, [0, 0x00123456, 0x789ABCDE, 0xF0123456]), B(1, [0x01234567, 0x89ABCDEF, 0x01234567, 0x89ABCDEF]) >> 36);
+
+		Assert.AreEqual(B(1), B(1, [0x80000000, 0, 0, 0]) >> 127);
 
 		Assert.AreEqual(B(-1), B(-2) >> 1);
 	}
@@ -155,10 +158,12 @@ public sealed class BigInt128Tests
 		Assert.AreEqual(B(0), B(1) << 3000);
 		Assert.AreEqual(B(2), B(1) << 1);
 		Assert.AreEqual(B(1, [2, 3, 4, 0]), B(1, [1, 2, 3, 4]) << 32);
+		Assert.AreEqual(B(1, [3, 4, 0, 0]), B(1, [1, 2, 3, 4]) << 64);
 		Assert.AreEqual(B(1, [4, 6, 8, 0]), B(1, [1, 2, 3, 4]) << 33);
 		Assert.AreEqual(B(1, [0x12345678, 0x9ABCDEF0, 0x12345678, 0x9ABCDEF0]), B(1, [0x01234567, 0x89ABCDEF, 0x01234567, 0x89ABCDEF]) << 4);
 		Assert.AreEqual(B(1, [0x9ABCDEF0, 0x12345678, 0x9ABCDEF0, 0]), B(1, [0x01234567, 0x89ABCDEF, 0x01234567, 0x89ABCDEF]) << 36);
 
+		Assert.AreEqual(B(1, [0x80000000, 0, 0, 0]), B(1) << 127);
 		Assert.AreEqual(B(-2), B(-1) << 1);
 	}
 }
