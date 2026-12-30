@@ -166,4 +166,32 @@ public sealed class BigInt128Tests
 		Assert.AreEqual(B(1, [0x80000000, 0, 0, 0]), B(1) << 127);
 		Assert.AreEqual(B(-2), B(-1) << 1);
 	}
+
+	[TestMethod]
+	public void TestOr()
+	{
+		Assert.AreEqual(BigInt128.MaxValue, B(0) | BigInt128.MaxValue);
+		Assert.AreEqual(BigInt128.MaxValue, BigInt128.MaxValue | B(0));
+		Assert.AreEqual(BigInt128.MaxValue, BigInt128.MaxValue | BigInt128.MaxValue);
+		Assert.AreEqual(B(0), B(0) | B(0));
+		Assert.AreEqual(B(1, [1, 1, 3, 1]), B(1, [1, 0, 2, 0]) | B(1, [0, 1, 1, 1]));
+	}
+
+	[TestMethod]
+	public void TestDivide()
+	{
+		Assert.AreEqual(B(3), B(6) / B(2));
+		Assert.AreEqual(B(3), B(7) / B(2));
+		Assert.AreEqual(B(-3), B(-7) / B(2));
+		Assert.AreEqual(B(-3), B(7) / B(-2));
+		Assert.AreEqual(B(3), B(-7) / B(-2));
+
+		// Large values
+		Assert.AreEqual(B(1, [0, 0, uint.MaxValue / 2 + 1, 0]), B(1, [0, 1, 0, 0]) / B(2));
+		Assert.AreEqual(B(1), BigInt128.MaxValue / BigInt128.MaxValue);
+		Assert.AreEqual(B(0), B(1) / BigInt128.MaxValue);
+
+		// Divide by 0
+		Assert.ThrowsExactly<DivideByZeroException>(() => B(1) / B(0));
+	}
 }

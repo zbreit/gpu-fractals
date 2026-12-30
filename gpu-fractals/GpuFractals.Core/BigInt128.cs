@@ -65,16 +65,8 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		return new BigInt128(-Sign, Nums);
 	}
 
-	public readonly BigInt128 Add(BigInt128 right)
+	private readonly BigInt128 _AddSameSign(BigInt128 right)
 	{
-		switch (Sign.CompareTo(right.Sign))
-		{
-			case > 0:
-				return Subtract(right.Negate());
-			case < 0:
-				return right.Subtract(Negate());
-		}
-
 		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
 
 		uint carry = 0;
@@ -90,26 +82,17 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		return new BigInt128(Sign, builder.MoveToImmutable());
 	}
 
-	public BigInt128 Subtract(BigInt128 right)
+
+	/// <summary>
+	/// Subtracts two numbers where abs(left) >= abs(right) and
+	/// sign(left) == sign(right).
+	/// </summary>
+	/// <param name="right"></param>
+	/// <returns></returns>
+	private readonly BigInt128 _SubtractSameSignUnsafe(BigInt128 right)
 	{
-		switch (Sign.CompareTo(right.Sign))
-		{
-			case > 0:
-			case < 0:
-				return Add(right.Negate());
-		}
-
-		// Subtracting away a larger magnitude number, so we have to flip the
-		// direction of subtraction.
-		if (CompareMagnitudes(right) < 0)
-		{
-			return right.Subtract(this).Negate();
-		}
-
 		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
 
-		// At this point, we know that the signs match and
-		// magnitude(this) >= magnitude(right). We can safely subtract.
 		uint borrow = 0;
 		for (int i = LENGTH - 1; i >= 0; i--)
 		{
@@ -126,6 +109,40 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		builder.Reverse();
 
 		return new BigInt128(Sign, builder.MoveToImmutable());
+	}
+
+
+	private readonly BigInt128 _SubtractSameSign(BigInt128 right)
+	{
+		// Subtracting away a larger magnitude number, so we have to flip the
+		// direction of subtraction.
+		if (CompareMagnitudes(right) < 0)
+		{
+			return right._SubtractSameSignUnsafe(this).Negate();
+		}
+
+		return _SubtractSameSignUnsafe(right);
+	}
+
+
+
+	public readonly BigInt128 Add(BigInt128 right)
+	{
+		return Sign.CompareTo(right.Sign) switch
+		{
+			> 0 => _SubtractSameSign(right.Negate()),
+			< 0 => right._SubtractSameSign(Negate()),
+			_ => _AddSameSign(right),
+		};
+	}
+
+	public BigInt128 Subtract(BigInt128 right)
+	{
+		return Sign.CompareTo(right.Sign) switch
+		{
+			> 0 or < 0 => _AddSameSign(right.Negate()),
+			_ => _SubtractSameSign(right),
+		};
 	}
 
 	public BigInt128 Multiply(BigInt128 right)
@@ -234,18 +251,6 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		return new BigInt128(Sign, builder.MoveToImmutable());
 	}
 
-	public BigInt128 BitwiseAnd(BigInt128 right)
-	{
-		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
-
-		for (int i = 0; i < LENGTH; i++)
-		{
-			builder.Add(Nums[i] & right.Nums[i]);
-		}
-
-		return new BigInt128(Sign, builder.MoveToImmutable());
-	}
-
 	public BigInt128 BitwiseOr(BigInt128 right)
 	{
 		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
@@ -300,11 +305,6 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 	public static BigInt128 operator |(BigInt128 left, BigInt128 right)
 	{
 		return left.BitwiseOr(right);
-	}
-
-	public static BigInt128 operator &(BigInt128 left, BigInt128 right)
-	{
-		return left.BitwiseAnd(right);
 	}
 
 	public static BigInt128 operator /(BigInt128 left, BigInt128 right)
@@ -411,8 +411,8 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 
 		BigInt128 lo(BigInt128 x)
 		{
-			// return x << HALF_WORD_BITS >> HALF_WORD_BITS;
-			return x & loMask;
+			return x << HALF_WORD_BITS >> HALF_WORD_BITS;
+			// return x & loMask;
 		}
 
 		BigInt128 s0, s1, s2, s3;
