@@ -8,7 +8,7 @@ shader = ExtResource("1_mosox")
 
 [sub_resource type="CanvasTexture" id="CanvasTexture_srgv2"]
 
-[node name="TextureRect" type="TextureRect" unique_id=593908514]
+[node name="FractalView" type="TextureRect" unique_id=593908514]
 material = SubResource("ShaderMaterial_hh24k")
 instance_shader_parameters/signs = 9
 instance_shader_parameters/x0 = Vector4i(33554432, 0, 0, 0)
@@ -22,3 +22,18 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = SubResource("CanvasTexture_srgv2")
 script = ExtResource("2_mosox")
+
+[node name="MouseCoordsLabel" type="Label" parent="." unique_id=1506271642]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -51.0
+offset_top = -23.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "(0, 10i)"
+horizontal_alignment = 2
+vertical_alignment = 2

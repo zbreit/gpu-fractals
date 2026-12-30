@@ -2,7 +2,7 @@
 
  #include "complex.gdshaderinc"
 
- const int MAX_ITERS = 20;
+ const int MAX_ITERS = 100;
  const fp64 ESCAPE_MAG_SQUARED = FP64_FROM_FLOAT(4.0);
 
  group_uniforms fractal_bounds;

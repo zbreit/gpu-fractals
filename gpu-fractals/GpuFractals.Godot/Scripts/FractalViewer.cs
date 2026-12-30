@@ -102,12 +102,31 @@ public partial class FractalViewer : TextureRect
 
 		GetTree().Root.SizeChanged += OnResize;
 
+		_mouseCoordsLabel = GetChild<Label>(0);
+
 		// Call OnResize manually once, to adjust the bounds
 		OnResize();
 	}
 
 	public override void _Input(InputEvent @event)
 	{
+
+		if (@event is InputEventMouseMotion motionEvent)
+		{
+			// Have to divide by the window width because the width likely
+			// exceeds the maximum size of a fixed point number (255).
+			var mouseX = new FixedPoint8_56(motionEvent.Position.X / _windowRect.Size.X);
+			var windowX = new FixedPoint8_56(_windowRect.Position.X);
+			var windowW = new FixedPoint8_56(1);
+			var mouseY = new FixedPoint8_56(motionEvent.Position.Y / _windowRect.Size.Y);
+			var windowY = new FixedPoint8_56(_windowRect.Position.Y);
+			var windowH = new FixedPoint8_56(1);
+			_currX = MapRange(mouseX, windowX, windowW, _currentBounds.x0, _currentBounds.x1 - _currentBounds.x0);
+			_currY = MapRange(mouseY, windowY, windowH, _currentBounds.y0, _currentBounds.y1 - _currentBounds.y0);
+			_mouseCoordsLabel.Text = $"({_currX}, {_currY}i)";
+		}
+
+
 		switch (@event)
 		{
 			case InputEventKey e when e.IsReleased() && (e.Keycode == Key.R || e.Keycode == Key.Escape):
@@ -158,21 +177,7 @@ public partial class FractalViewer : TextureRect
 						return;
 				}
 
-				// Have to divide by the window width because the width likely
-				// exceeds the maximum size of a fixed point number (255).
-				var mouseX = new FixedPoint8_56(mousePoint.X / _windowRect.Size.X);
-				var windowX = new FixedPoint8_56(_windowRect.Position.X);
-				var windowW = new FixedPoint8_56(1);
-				var mouseY = new FixedPoint8_56(mousePoint.Y / _windowRect.Size.Y);
-				var windowY = new FixedPoint8_56(_windowRect.Position.Y);
-				var windowH = new FixedPoint8_56(1);
-				var x = MapRange(mouseX, windowX, windowW, _currentBounds.x0, _currentBounds.x1 - _currentBounds.x0);
-				var y = MapRange(mouseY, windowY, windowH, _currentBounds.y0, _currentBounds.y1 - _currentBounds.y0);
-				var newBounds = ZoomTo(_currentBounds, x, y, zoom);
-
-				GD.Print($"mouse = ({mouseX}, {mouseY})");
-				GD.Print($"window = ({windowX}, {windowY}): ({windowW} x {windowH}) ({_windowRect})");
-				GD.Print($"x,y = ({x}, {y})");
+				var newBounds = ZoomTo(_currentBounds, _currX, _currY, zoom);
 
 				// NOCOMMIT: debugging
 				// newBounds.x0 = _currentBounds.x0;
@@ -219,7 +224,6 @@ public partial class FractalViewer : TextureRect
 	{
 		_windowRect = GetViewportRect();
 		var aspectRatio = _windowRect.Size.X / _windowRect.Size.Y;
-		GD.Print($"Updating bounds {_currentBounds} to aspect ratio {aspectRatio}");
 		var newBounds = MatchAspectRatio(_currentBounds, aspectRatio);
 		SetBounds(newBounds);
 	}
@@ -228,7 +232,6 @@ public partial class FractalViewer : TextureRect
 	{
 		_currentBounds = newBounds;
 		_currentBounds.UpdateGraph(this);
-		GD.Print($"New bounds {_currentBounds}");
 	}
 
 	private static FixedPoint8_56 MapRange(FixedPoint8_56 x, FixedPoint8_56 x0, FixedPoint8_56 w0, FixedPoint8_56 x1, FixedPoint8_56 w1)
@@ -293,4 +296,7 @@ public partial class FractalViewer : TextureRect
 	private bool _isDragging;
 	private Vector2 _dragStartPoint;
 	private GraphBounds _dragStartBounds;
+	private Label _mouseCoordsLabel;
+	private FixedPoint8_56 _currX;
+	private FixedPoint8_56 _currY;
 }
