@@ -158,15 +158,25 @@ public partial class FractalViewer : TextureRect
 						return;
 				}
 
-				var mouseX = new FixedPoint8_56(mousePoint.X);
+				// Have to divide by the window width because the width likely
+				// exceeds the maximum size of a fixed point number (255).
+				var mouseX = new FixedPoint8_56(mousePoint.X / _windowRect.Size.X);
 				var windowX = new FixedPoint8_56(_windowRect.Position.X);
-				var windowW = new FixedPoint8_56(_windowRect.Size.X);
-				var mouseY = new FixedPoint8_56(mousePoint.Y);
+				var windowW = new FixedPoint8_56(1);
+				var mouseY = new FixedPoint8_56(mousePoint.Y / _windowRect.Size.Y);
 				var windowY = new FixedPoint8_56(_windowRect.Position.Y);
-				var windowH = new FixedPoint8_56(_windowRect.Size.Y);
+				var windowH = new FixedPoint8_56(1);
 				var x = MapRange(mouseX, windowX, windowW, _currentBounds.x0, _currentBounds.x1 - _currentBounds.x0);
 				var y = MapRange(mouseY, windowY, windowH, _currentBounds.y0, _currentBounds.y1 - _currentBounds.y0);
 				var newBounds = ZoomTo(_currentBounds, x, y, zoom);
+
+				GD.Print($"mouse = ({mouseX}, {mouseY})");
+				GD.Print($"window = ({windowX}, {windowY}): ({windowW} x {windowH}) ({_windowRect})");
+				GD.Print($"x,y = ({x}, {y})");
+
+				// NOCOMMIT: debugging
+				// newBounds.x0 = _currentBounds.x0;
+				// newBounds.x1 = _currentBounds.x1;
 				SetBounds(newBounds);
 				break;
 		}
@@ -267,6 +277,14 @@ public partial class FractalViewer : TextureRect
 		var y1 = y0 + H / zoomFp;
 
 		return new GraphBounds() { x0 = x0, y0 = y0, x1 = x1, y1 = y1 };
+
+		// return new GraphBounds()
+		// {
+		// 	x0 = px - new FixedPoint8_56(0.5),
+		// 	x1 = px + new FixedPoint8_56(0.5),
+		// 	y0 = py + new FixedPoint8_56(0.5),
+		// 	y1 = py - new FixedPoint8_56(0.5),
+		// };
 	}
 
 	private Rect2 _windowRect;
