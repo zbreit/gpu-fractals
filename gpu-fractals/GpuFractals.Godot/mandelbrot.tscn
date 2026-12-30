@@ -2,6 +2,7 @@
 
 [ext_resource type="Shader" uid="uid://dqpt1pbqlmbgk" path="res://mandelbrot.gdshader" id="1_mosox"]
 [ext_resource type="Script" uid="uid://cid4t5kv5golu" path="res://Scripts/FractalViewer.cs" id="2_mosox"]
+[ext_resource type="Script" uid="uid://bup4uo6hat7d2" path="res://fps_label.gd" id="3_srgv2"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hh24k"]
 shader = ExtResource("1_mosox")
@@ -10,11 +11,13 @@ shader = ExtResource("1_mosox")
 
 [node name="FractalView" type="TextureRect" unique_id=593908514]
 material = SubResource("ShaderMaterial_hh24k")
-instance_shader_parameters/signs = 9
-instance_shader_parameters/x0 = Vector4i(33554432, 0, 0, 0)
-instance_shader_parameters/x1 = Vector4i(33554432, 0, 0, 0)
-instance_shader_parameters/y0 = Vector4i(33554432, 0, 0, 0)
-instance_shader_parameters/y1 = Vector4i(33554432, 0, 0, 0)
+instance_shader_parameters/escape_magnitude_squared = 4.0
+instance_shader_parameters/max_fractal_iters = 100
+instance_shader_parameters/signs = 5
+instance_shader_parameters/x0 = Vector2i(12354286, 286343)
+instance_shader_parameters/x1 = Vector2i(12353495, -1440738055)
+instance_shader_parameters/y0 = Vector2i(2360034, -82294469)
+instance_shader_parameters/y1 = Vector2i(2359618, 355072361)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -34,6 +37,16 @@ offset_left = -51.0
 offset_top = -23.0
 grow_horizontal = 0
 grow_vertical = 0
-text = "(0, 10i)"
 horizontal_alignment = 2
 vertical_alignment = 2
+
+[node name="FpsLabel" type="Label" parent="." unique_id=971495751]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -51.0
+offset_bottom = 23.0
+grow_horizontal = 0
+horizontal_alignment = 2
+script = ExtResource("3_srgv2")

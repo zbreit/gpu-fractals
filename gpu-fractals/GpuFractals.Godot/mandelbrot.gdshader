@@ -2,8 +2,9 @@
 
  #include "complex.gdshaderinc"
 
- const int MAX_ITERS = 100;
- const fp64 ESCAPE_MAG_SQUARED = FP64_FROM_FLOAT(4.0);
+group_uniforms draw_settings;
+instance uniform int max_fractal_iters = 20;
+instance uniform float escape_magnitude_squared = 4.0;
 
  group_uniforms fractal_bounds;
 
@@ -22,11 +23,11 @@
  // index is returned
  int mandelbrot(Complex c) {
  	Complex z = COMPLEX_ZERO;
-
- 	for(int i = 0; i < MAX_ITERS; ++i) {
+	fp64 escape_mag_squared = FP64_FROM_FLOAT(escape_magnitude_squared);
+ 	for(int i = 0; i < max_fractal_iters; ++i) {
  		 z = complex_plus(complex_mul(z, z), c);
-
- 		  if(fp64_compare(complex_square_mag(z), ESCAPE_MAG_SQUARED) > 0) {
+		
+ 		  if(fp64_compare(complex_square_mag(z), escape_mag_squared) > 0) {
  		 	return i;
  		  }
  	}
@@ -58,7 +59,7 @@
 		COLOR = vec4(0, 0, 0, 1);
 	}
 	else {
-		float percent = float(i) / float(MAX_ITERS);
+		float percent = float(i) / float(max_fractal_iters);
 		//float percent = 1.0;
 		COLOR = vec4(percent, percent / 2.0, percent / 4.0, 1);
 	}

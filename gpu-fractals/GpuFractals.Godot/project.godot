@@ -15,6 +15,10 @@ run/main_scene="uid://dsuw307ln78mj"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[display]
+
+window/vsync/vsync_mode=0
+
 [dotnet]
 
 project/assembly_name="GpuFractals"
@@ -24,3 +28,4 @@ project/solution_directory="../"
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+rendering_device/vsync/vsync_mode=1
