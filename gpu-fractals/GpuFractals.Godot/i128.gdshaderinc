@@ -97,7 +97,7 @@ i128 i128_from_uint(uint num) {
 }
 
 i128 i128_from_int(int num) {
-	return i128(sign(num), uvec4(0u, 0u, 0u, abs(num)));
+	return i128(num >= 0 ? 1 : -1, uvec4(0u, 0u, 0u, abs(num)));
 }
 
 int i128_compare_magnitude(i128 left, i128 right)
@@ -107,7 +107,7 @@ int i128_compare_magnitude(i128 left, i128 right)
 		if (left.nums[i] > right.nums[i]) {
 			return 1;
 		}
-		
+
 		if (left.nums[i] < right.nums[i]) {
 			return -1;
 		}
@@ -124,7 +124,7 @@ int i128_compare(i128 left, i128 right)
 		if (left.nums[i] > right.nums[i]) {
 			return left.sign == 1 ? 1 : -1;
 		}
-		
+
 		if (left.nums[i] < right.nums[i]) {
 			return right.sign == -1 ? 1 : -1;
 		}
@@ -217,7 +217,7 @@ i128 i128_rshift(i128 val, uint shift)
 {
 	int wholeShifts = int(shift / BITS_PER_NUM);
 	uint partialShifts = shift % BITS_PER_NUM;
-	
+
 	i128 result;
 	result.sign = val.sign;
 
@@ -254,7 +254,7 @@ i128 i128_lshift(i128 val, uint shift)
 {
 	int wholeShifts = int(shift / BITS_PER_NUM);
 	uint partialShifts = shift % BITS_PER_NUM;
-	
+
 	i128 result;
 	result.sign = val.sign;
 

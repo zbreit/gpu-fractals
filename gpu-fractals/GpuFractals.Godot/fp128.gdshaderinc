@@ -3,6 +3,12 @@
 
 #include "i128.gdshaderinc"
 
+#define FP128_FROM_FLOAT(f) \
+	fp128(i128( \
+		int(f >= 0.0 ? 1 : -1), \
+		uvec4(uint(round(f * SCALING_FACTOR)) >> WORD_BITS, uint(round(f * SCALING_FACTOR)), 0, 0) \
+	))
+
 struct fp128 {
 	i128 num;
 };
@@ -32,16 +38,7 @@ fp128 fp128_from_uint(int i)
 
 fp128 fp128_from_float(float f)
 {
-	uint scaled = uint(round(SCALING_FACTOR));
-	return fp128(i128(
-		int(sign(f)),
-		uvec4(
-			uint(scaled >> WORD_BITS),
-			uint(scaled),
-			0,
-			0
-		)
-	));
+	return FP128_FROM_FLOAT(f);
 }
 
 fp128 fp128_add(fp128 left, fp128 right)

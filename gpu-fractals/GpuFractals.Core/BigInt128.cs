@@ -47,6 +47,19 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		this = other;
 	}
 
+	public BigInt128(int sign, UInt128 mag)
+	{
+		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
+
+		for (int i = 0; i < LENGTH; i++)
+		{
+			builder.Add((uint)(mag >> (BITS_PER_NUM * (LENGTH - i - 1))));
+		}
+
+		Sign = sign;
+		Nums = builder.MoveToImmutable();
+	}
+
 	public readonly BigInt128 Negate()
 	{
 		return new BigInt128(-Sign, Nums);
@@ -245,6 +258,15 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		return new BigInt128(Sign, builder.MoveToImmutable());
 	}
 
+	public BigInt128 Divide(BigInt128 right)
+	{
+		// Screw it, we don't need to replicate division in the shader,
+		// so we can rely on C#.
+		UInt128 div = GetMagnitude() / right.GetMagnitude();
+
+		return new BigInt128(Sign * right.Sign, div);
+	}
+
 	public static BigInt128 operator +(BigInt128 left, BigInt128 right)
 	{
 		return left.Add(right);
@@ -283,6 +305,11 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 	public static BigInt128 operator &(BigInt128 left, BigInt128 right)
 	{
 		return left.BitwiseAnd(right);
+	}
+
+	public static BigInt128 operator /(BigInt128 left, BigInt128 right)
+	{
+		return left.Divide(right);
 	}
 
 	public readonly int CompareMagnitudes(BigInt128 right)

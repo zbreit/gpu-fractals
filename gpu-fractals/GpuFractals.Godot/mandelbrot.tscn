@@ -10,6 +10,11 @@ shader = ExtResource("1_mosox")
 
 [node name="TextureRect" type="TextureRect" unique_id=593908514]
 material = SubResource("ShaderMaterial_hh24k")
+instance_shader_parameters/signs = 9
+instance_shader_parameters/x0 = Vector4i(33554432, 0, 0, 0)
+instance_shader_parameters/x1 = Vector4i(33554432, 0, 0, 0)
+instance_shader_parameters/y0 = Vector4i(33554432, 0, 0, 0)
+instance_shader_parameters/y1 = Vector4i(33554432, 0, 0, 0)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

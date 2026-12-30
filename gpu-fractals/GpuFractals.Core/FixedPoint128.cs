@@ -39,7 +39,8 @@ public readonly struct FixedPoint8_120 : IComparable<FixedPoint8_120>, IEquatabl
     public FixedPoint8_120(double f)
     {
         ulong scaled = (ulong)Math.Round(Math.Abs(f) * SCALING_FACTOR);
-        Num = new BigInt128(Math.Sign(f), [
+        int sign = f >= 0 ? 1 : -1;
+        Num = new BigInt128(sign, [
             (uint)(scaled >> WORD_BITS),
             (uint)scaled,
             0,
@@ -68,6 +69,13 @@ public readonly struct FixedPoint8_120 : IComparable<FixedPoint8_120>, IEquatabl
         var hi = result.carry << WHOLE_BITS;
         var lo = result.product >> DECIMAL_BITS;
         return new FixedPoint8_120(hi | lo);
+    }
+
+    public FixedPoint8_120 Divide(FixedPoint8_120 right)
+    {
+        var quotient = Num / right.Num;
+        // TODO: investigate to avoid chopping off bottom bits!
+        return new FixedPoint8_120(quotient << DECIMAL_BITS);
     }
 
     public FixedPoint8_120 Negate()
@@ -152,11 +160,20 @@ public readonly struct FixedPoint8_120 : IComparable<FixedPoint8_120>, IEquatabl
     {
         return left.Multiply(right);
     }
+    public static FixedPoint8_120 operator /(FixedPoint8_120 left, FixedPoint8_120 right)
+    {
+        return left.Divide(right);
+    }
 
 
     public override int GetHashCode()
     {
         return Num.GetHashCode();
+    }
+
+    public FixedPoint8_120 Abs()
+    {
+        return new FixedPoint8_120(new BigInt128(1, Num.Nums));
     }
 
     public readonly BigInt128 Num;

@@ -1,71 +1,65 @@
-shader_type canvas_item;
+ shader_type canvas_item;
 
-const int MAX_ITERS = 255;
-const float ESCAPE_MAG_SQUARED = 4.0;
+ #include "complex.gdshaderinc"
 
-group_uniforms fractal_bounds;
+ const int MAX_ITERS = 255;
+ const fp128 ESCAPE_MAG_SQUARED = FP128_FROM_FLOAT(4.0);
 
-// Takes the form (x0, y0, x1, y1), where x0, y0 is the top left
-// of the bounds and (x1, y1) is the bottom-right of the bounds.
-// +x points right and +y points up, matching math conventions for
-// the mandelbrot set.
-instance uniform uvec4 x0;
-instance uniform uvec4 x1;
-instance uniform uvec4 y0;
-instance uniform uvec4 y1;
-instance uniform bvec4 signs;
+ group_uniforms fractal_bounds;
 
-struct Complex {
-	float real;
-	float imag;
-};
+ // Takes the form (x0, y0, x1, y1), where x0, y0 is the top left
+ // of the bounds and (x1, y1) is the bottom-right of the bounds.
+ // +x points right and +y points up, matching math conventions for
+ // the mandelbrot set.
+ instance uniform uvec4 x0;
+ instance uniform uvec4 x1;
+ instance uniform uvec4 y0;
+ instance uniform uvec4 y1;
+ instance uniform bvec4 signs;
 
-Complex mul(Complex a, Complex b) {
-	return Complex(
-		a.real * b.real - a.imag * b.imag,
-		a.real * b.imag + a.imag * b.real
-	);
-}
+ // Computes whether the given complex point is bounded for the Mandelbrot set.
+ // A negative value indicates the value is bounded, otherwise the iteration
+ // index is returned
+ int mandelbrot(Complex c) {
+ 	Complex z = COMPLEX_ZERO;
 
-float square_mag(Complex z) {
-	return z.real * z.real + z.imag * z.imag;
-}
+ 	for(int i = 0; i < MAX_ITERS; ++i) {
+ 		// z = plus(mul(z, z), c);
 
-Complex plus(Complex a, Complex b) {
-	return Complex(a.real + b.real, a.imag + b.imag);
-}
+ 		//  if(fp128_compare(square_mag(z), ESCAPE_MAG_SQUARED) > 0) {
+ 		// 	return i;
+ 		//  }
+ 	}
 
-// Computes whether the given complex point is bounded for the Mandelbrot set.
-// A negative value indicates the value is bounded, otherwise the iteration
-// index is returned
-int mandelbrot(Complex c) {
-	Complex z = Complex(0.0, 0.0);
+ 	return -1;
+ }
 
-	for(int i = 0; i < MAX_ITERS; ++i) {
-		z = plus(mul(z, z), c);
+ int get_sign(int i) {
+ 	return signs[i] ? 1 : -1;
+ }
 
-		if(square_mag(z) > ESCAPE_MAG_SQUARED) {
-			return i;
-		}
+ void fragment() {
+	fp128 x0_f = fp128(i128(get_sign(0), x0));
+	fp128 y0_f = fp128(i128(get_sign(1), y0));
+	fp128 x1_f = fp128(i128(get_sign(2), x1));
+	fp128 y1_f = fp128(i128(get_sign(3), y1));
+
+	//// Note: UV goes from top left (0, 0) to bottom right (1, 1), which
+	//// matches the convention from the bounds that (x0, y0) is the top-left
+	//// corner and (x1, y1) is the bottom-right corner.
+	fp128 real = fp128_add(x0_f, fp128_mul(fp128_sub(x1_f, x0_f), fp128_from_float(UV.x)));
+	fp128 imag = fp128_add(y0_f, fp128_mul(fp128_sub(y1_f, y0_f), fp128_from_float(UV.y)));
+	Complex c = Complex(real, imag);
+
+	int i = mandelbrot(c);
+
+		// TODO: why does it crash?
+	if (i < 0) {
+		COLOR = vec4(0, 0, 0, 1);
 	}
-
-	return -1;
-}
-
-void fragment() {
-	// Note: UV goes from top left (0, 0) to bottom right (1, 1), which
-	// matches the convention from the bounds that (x0, y0) is the top-left
-	// corner and (x1, y1) is the bottom-right corner.
-	// Complex c = Complex(x0 + (x1 - x0) * UV.x, y0 + (y1 - y0) * UV.y);
-
-	// int i = mandelbrot(c);
-
-	// if (i < 0) {
-	// 	COLOR = vec4(0, 0, 0, 1);
-	// }
-	// else {
-	// 	float percent = float(i) / float(MAX_ITERS);
-	// 	//float percent = 1.0;
-	// 	COLOR = vec4(percent, percent / 2.0, percent / 4.0, 1);
-	// }
-}
+	else {
+		float percent = float(i) / float(MAX_ITERS);
+		//float percent = 1.0;
+		COLOR = vec4(percent, percent / 2.0, percent / 4.0, 1);
+	}
+ }

@@ -1,37 +1,94 @@
 using Godot;
 using GpuFractals.Core;
-using System;
+using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 
 namespace GpuFractals;
 
-// public class GraphBounds
-// {
-// 	public FixedPoint8_120 x0;
-// 	public FixedPoint8_120 x1;
-// 	public FixedPoint8_120 y0;
-// 	public FixedPoint8_120 y1;
+public class GraphBounds
+{
+	public FixedPoint8_120 x0;
+	public FixedPoint8_120 x1;
+	public FixedPoint8_120 y0;
+	public FixedPoint8_120 y1;
 
-// 	public static GraphBounds FromCanvasItem(CanvasItem canvasItem)
-// 	{
-// 		(Vector4I)canvasItem.GetInstanceShaderParameter(BOUNDS_X0);
-// 	}
+	public static int GetSign(byte signFlags, int i)
+	{
+		int val = (signFlags >> i) & 1;
 
-// 	public static void UpdateGraph(CanvasItem canvasItem)
-// 	{
-// 		(Vector4I)canvasItem.GetInstanceShaderParameter(BOUNDS_X0);
-// 	}
+		return val == 1 ? -1 : 1;
+	}
 
-// 	public static FixedPoint8_120 NumFromShaderParam(Variant val)
-// 	{
-// 		return
-// 	}
+	public static ImmutableArray<uint> ToArray(Vector4I vec)
+	{
+		return [
+			Unsafe.As<int, uint>(ref vec.X),
+			Unsafe.As<int, uint>(ref vec.Y),
+			Unsafe.As<int, uint>(ref vec.Z),
+			Unsafe.As<int, uint>(ref vec.W),
+		];
+	}
 
-// 	public const string BOUNDS_X0 = "x0";
-// 	public const string BOUNDS_X1 = "x1";
-// 	public const string BOUNDS_Y0 = "y0";
-// 	public const string BOUNDS_Y1 = "y0";
-// 	public const string SIGNS = "SIGNS";
-// }
+	public static Vector4I ToVector(ImmutableArray<uint> arr)
+	{
+		Vector4I result = new();
+
+		for (int i = 0; i < arr.Length; i++)
+		{
+			uint val = arr[i];
+			int converted = Unsafe.As<uint, int>(ref val);
+			result[i] = converted;
+		}
+
+		return result;
+	}
+
+	public uint GetSigns()
+	{
+		static uint signToBit(int sign)
+		{
+			return sign < 0 ? 1U : 0;
+		}
+
+		return
+			(signToBit(x0.Num.Sign) << 0) |
+			(signToBit(y0.Num.Sign) << 1) |
+			(signToBit(x1.Num.Sign) << 2) |
+			(signToBit(y1.Num.Sign) << 3);
+	}
+
+
+	public static GraphBounds FromCanvasItem(CanvasItem canvasItem)
+	{
+		var signs = (byte)canvasItem.GetInstanceShaderParameter("signs");
+		var x0Param = (Vector4I)canvasItem.GetInstanceShaderParameter("x0");
+		var y0Param = (Vector4I)canvasItem.GetInstanceShaderParameter("y0");
+		var x1Param = (Vector4I)canvasItem.GetInstanceShaderParameter("x1");
+		var y1Param = (Vector4I)canvasItem.GetInstanceShaderParameter("y1");
+
+		return new GraphBounds()
+		{
+			x0 = new FixedPoint8_120(new BigInt128(GetSign(signs, 0), ToArray(x0Param))),
+			y0 = new FixedPoint8_120(new BigInt128(GetSign(signs, 1), ToArray(y0Param))),
+			x1 = new FixedPoint8_120(new BigInt128(GetSign(signs, 2), ToArray(x1Param))),
+			y1 = new FixedPoint8_120(new BigInt128(GetSign(signs, 3), ToArray(y1Param))),
+		};
+	}
+
+	public void UpdateGraph(CanvasItem canvasItem)
+	{
+		canvasItem.SetInstanceShaderParameter("signs", GetSigns());
+		canvasItem.SetInstanceShaderParameter("x0", ToVector(x0.Num.Nums));
+		canvasItem.SetInstanceShaderParameter("y0", ToVector(y0.Num.Nums));
+		canvasItem.SetInstanceShaderParameter("x1", ToVector(x1.Num.Nums));
+		canvasItem.SetInstanceShaderParameter("y1", ToVector(y1.Num.Nums));
+	}
+
+	public override string ToString()
+	{
+		return $"({x0}, {y0}) -> ({x1}, {y1})";
+	}
+}
 
 public partial class FractalViewer : TextureRect
 {
@@ -39,7 +96,7 @@ public partial class FractalViewer : TextureRect
 	public override void _Ready()
 	{
 		// Init the fractal bounds from the designer
-		_initBounds = (Vector4I)GetInstanceShaderParameter("fractal_bounds");
+		_initBounds = GraphBounds.FromCanvasItem(this);
 		_currentBounds = _initBounds;
 
 		GetTree().Root.SizeChanged += OnResize;
@@ -70,11 +127,17 @@ public partial class FractalViewer : TextureRect
 			case InputEventMouseMotion e when _isDragging:
 				// Handle drag motion
 				var distance = e.Position - _dragStartPoint;
-				var w = _dragStartBounds[2] - _dragStartBounds[0];
-				var h = _dragStartBounds[3] - _dragStartBounds[1];
-				var x0 = _dragStartBounds[0] - w * distance.X / _windowRect.Size.X;
-				var y0 = _dragStartBounds[1] - h * distance.Y / _windowRect.Size.Y;
-				SetBounds(new Vector4(x0, y0, x0 + w, y0 + h));
+				var w = _dragStartBounds.x1 - _dragStartBounds.x0;
+				var h = _dragStartBounds.y1 - _dragStartBounds.y0;
+				var x0 = _dragStartBounds.x0 - w * new FixedPoint8_120(distance.X / _windowRect.Size.X);
+				var y0 = _dragStartBounds.y0 - h * new FixedPoint8_120(distance.Y / _windowRect.Size.Y);
+				SetBounds(new GraphBounds()
+				{
+					x0 = x0,
+					y0 = y0,
+					x1 = x0 + w,
+					y1 = y0 + h
+				});
 				break;
 			case InputEventMouseButton e when e.Pressed:
 
@@ -93,45 +156,52 @@ public partial class FractalViewer : TextureRect
 					default:
 						return;
 				}
-				;
 
-				var x = MapRange(mousePoint.X, _windowRect.Position.X, _windowRect.Size.X, _currentBounds[0], _currentBounds[2] - _currentBounds[0]);
-				var y = MapRange(mousePoint.Y, _windowRect.Position.Y, _windowRect.Size.Y, _currentBounds[1], _currentBounds[3] - _currentBounds[1]);
-				var newBounds = ZoomTo(_currentBounds, new Vector2(x, y), zoom);
+				var mouseX = new FixedPoint8_120(mousePoint.X);
+				var windowX = new FixedPoint8_120(_windowRect.Position.X);
+				var windowW = new FixedPoint8_120(_windowRect.Size.X);
+				var mouseY = new FixedPoint8_120(mousePoint.Y);
+				var windowY = new FixedPoint8_120(_windowRect.Position.Y);
+				var windowH = new FixedPoint8_120(_windowRect.Size.Y);
+				var x = MapRange(mouseX, windowX, windowW, _currentBounds.x0, _currentBounds.x1 - _currentBounds.x0);
+				var y = MapRange(mouseY, windowY, windowH, _currentBounds.y0, _currentBounds.y1 - _currentBounds.y0);
+				var newBounds = ZoomTo(_currentBounds, x, y, zoom);
 				SetBounds(newBounds);
 				break;
 		}
 	}
 
-	private static Vector4 MatchAspectRatio(Vector4 bounds, float aspectRatio)
+	private static GraphBounds MatchAspectRatio(GraphBounds bounds, float aspectRatio)
 	{
-		var h = bounds[3] - bounds[1];
-		var w = bounds[2] - bounds[0];
-		var oldRatio = Math.Abs(w / h);
+		var h = bounds.y1 - bounds.y0;
+		var w = bounds.x1 - bounds.x0;
+		var oldRatio = (w / h).Abs();
 
 		// Width > height
 		if (aspectRatio > 1)
 		{
-			var W = w / oldRatio * aspectRatio;
-			var x0 = bounds[0] + (w - W) / 2;
+			var W = w / oldRatio * new FixedPoint8_120(aspectRatio);
+			var x0 = bounds.x0 + (w - W) / new FixedPoint8_120(2);
 			var x1 = x0 + W;
-			return new Vector4(
-				x0,
-				bounds[1],
-				x1,
-				bounds[3]
-			);
+			return new GraphBounds()
+			{
+				x0 = x0,
+				y0 = bounds.y0,
+				x1 = x1,
+				y1 = bounds.y1
+			};
 		}
 
-		var H = h * oldRatio / aspectRatio;
-		var y0 = bounds[1] + (h - H) / 2;
+		var H = h * oldRatio / new FixedPoint8_120(aspectRatio);
+		var y0 = bounds.y0 + (h - H) / new FixedPoint8_120(2);
 		var y1 = y0 + H;
-		return new Vector4(
-			bounds[0],
-			y0,
-			bounds[2],
-			y1
-		);
+		return new GraphBounds()
+		{
+			x0 = bounds.x0,
+			y0 = y0,
+			x1 = bounds.x1,
+			y1 = y1
+		};
 	}
 
 	private void OnResize()
@@ -143,14 +213,14 @@ public partial class FractalViewer : TextureRect
 		SetBounds(newBounds);
 	}
 
-	private void SetBounds(Vector4 newBounds)
+	private void SetBounds(GraphBounds newBounds)
 	{
 		_currentBounds = newBounds;
-		SetInstanceShaderParameter("fractal_bounds", _currentBounds);
+		_currentBounds.UpdateGraph(this);
 		GD.Print($"New bounds {_currentBounds}");
 	}
 
-	private static float MapRange(float x, float x0, float w0, float x1, float w1)
+	private static FixedPoint8_120 MapRange(FixedPoint8_120 x, FixedPoint8_120 x0, FixedPoint8_120 w0, FixedPoint8_120 x1, FixedPoint8_120 w1)
 	{
 		return (x - x0) / w0 * w1 + x1;
 	}
@@ -181,25 +251,27 @@ public partial class FractalViewer : TextureRect
 	/// You can solve the system of equations via substitution for x and w, and you get the equations below.
 	/// bounds = (x0, y0, x1, y1), where (x0, y0) is the top-left corner and (x1, y1) is the bottom-right
 	/// corner.
-	private static Vector4 ZoomTo(Vector4 bounds, Vector2 point, float zoom)
+	private static GraphBounds ZoomTo(GraphBounds bounds, FixedPoint8_120 px, FixedPoint8_120 py, float zoom)
 	{
-		var X = bounds[0];
-		var Y = bounds[1];
-		var W = bounds[2] - bounds[0];
-		var H = bounds[3] - bounds[1];
+		var X = bounds.x0;
+		var Y = bounds.y0;
+		var W = bounds.x1 - bounds.x0;
+		var H = bounds.y1 - bounds.y0;
+		var zoomFp = new FixedPoint8_120(zoom);
+		var zoom2 = new FixedPoint8_120(1 - 1 / zoom);
 
-		var x0 = X + (point[0] - X) * (1 - 1 / zoom);
-		var y0 = Y + (point[1] - Y) * (1 - 1 / zoom);
-		var x1 = x0 + W / zoom;
-		var y1 = y0 + H / zoom;
+		var x0 = X + (px - X) * zoom2;
+		var y0 = Y + (py - Y) * zoom2;
+		var x1 = x0 + W / zoomFp;
+		var y1 = y0 + H / zoomFp;
 
-		return new Vector4(x0, y0, x1, y1);
+		return new GraphBounds() { x0 = x0, y0 = y0, x1 = x1, y1 = y1 };
 	}
 
 	private Rect2 _windowRect;
-	private Vector4 _currentBounds;
-	private Vector4 _initBounds;
+	private GraphBounds _currentBounds;
+	private GraphBounds _initBounds;
 	private bool _isDragging;
 	private Vector2 _dragStartPoint;
-	private Vector4 _dragStartBounds;
+	private GraphBounds _dragStartBounds;
 }
