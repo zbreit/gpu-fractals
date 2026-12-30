@@ -265,11 +265,22 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 
 	public BigInt128 Divide(BigInt128 right)
 	{
+		return DivRem(right).quotient;
+	}
+
+	public (BigInt128 quotient, BigInt128 remainder) DivRem(BigInt128 right)
+	{
 		// Screw it, we don't need to replicate division in the shader,
 		// so we can rely on C#.
-		UInt128 div = GetMagnitude() / right.GetMagnitude();
+		UInt128 l = GetMagnitude();
+		UInt128 r = right.GetMagnitude();
 
-		return new BigInt128(Sign * right.Sign, div);
+		var result = UInt128.DivRem(l, r);
+
+		return (
+			new BigInt128(Sign * right.Sign, result.Quotient),
+			new BigInt128(1, result.Remainder)
+		);
 	}
 
 	public static BigInt128 operator +(BigInt128 left, BigInt128 right)

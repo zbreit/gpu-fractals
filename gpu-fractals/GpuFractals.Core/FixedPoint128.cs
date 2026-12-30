@@ -73,9 +73,20 @@ public readonly struct FixedPoint8_120 : IComparable<FixedPoint8_120>, IEquatabl
 
     public FixedPoint8_120 Divide(FixedPoint8_120 right)
     {
-        var quotient = Num / right.Num;
-        // TODO: investigate to avoid chopping off bottom bits!
-        return new FixedPoint8_120(quotient << DECIMAL_BITS);
+        var (quotient, remainder) = Num.DivRem(right.Num);
+        var hi = quotient << DECIMAL_BITS;
+
+        // If the divisor was high, we should try shifting it off to get
+        // more precision.
+        var shiftedDivisor = right.Num >> DECIMAL_BITS;
+        var lo = new BigInt128(0);
+        if (shiftedDivisor.CompareMagnitudes(lo) > 0 && remainder.CompareMagnitudes(lo) > 0)
+        {
+            lo = (remainder / shiftedDivisor);
+        }
+
+
+        return new FixedPoint8_120(hi | lo);
     }
 
     public FixedPoint8_120 Negate()
