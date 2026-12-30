@@ -1,6 +1,6 @@
  shader_type canvas_item;
 
- #include "complex.gdshaderinc"
+ #include "big_complex.gdshaderinc"
 
 group_uniforms draw_settings;
 instance uniform int max_fractal_iters = 20;
@@ -21,8 +21,8 @@ instance uniform float escape_magnitude_squared = 4.0;
  // Computes whether the given complex point is bounded for the Mandelbrot set.
  // A negative value indicates the value is bounded, otherwise the iteration
  // index is returned
- int mandelbrot(Complex c) {
- 	Complex z = COMPLEX_ZERO;
+ int mandelbrot(big_complex c) {
+ 	big_complex z = COMPLEX_ZERO;
 	fp64 escape_mag_squared = FP64_FROM_FLOAT(escape_magnitude_squared);
  	for(int i = 0; i < max_fractal_iters; ++i) {
  		 z = complex_plus(complex_mul(z, z), c);
@@ -50,7 +50,7 @@ instance uniform float escape_magnitude_squared = 4.0;
 	//// corner and (x1, y1) is the bottom-right corner.
 	fp64 real = fp64_add(x0_f, fp64_mul(fp64_sub(x1_f, x0_f), fp64_from_float(UV.x)));
 	fp64 imag = fp64_add(y0_f, fp64_mul(fp64_sub(y1_f, y0_f), fp64_from_float(UV.y)));
-	Complex c = Complex(real, imag);
+	big_complex c = big_complex(real, imag);
 
 	int i = mandelbrot(c);
 
