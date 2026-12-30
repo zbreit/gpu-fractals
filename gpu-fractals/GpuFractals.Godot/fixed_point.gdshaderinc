@@ -1,0 +1,58 @@
+#ifndef FIXED_POINT_SHADERINC
+#define FIXED_POINT_SHADERINC
+
+#include "big_int.gdshaderinc"
+
+#define FP64_FROM_FLOAT(f) \
+	fp64(i64( \
+		int(f >= 0.0 ? 1 : -1), \
+		uvec2(uint(round(f * SCALING_FACTOR)) >> WORD_BITS, uint(round(f * SCALING_FACTOR))) \
+	))
+
+struct fp64 {
+	i64 num;
+};
+
+/// <summary>
+/// Whole number bits
+/// </summary>
+const uint WHOLE_BITS = 8U;
+/// <summary>
+/// Decimal bits.
+/// </summary>
+const uint DECIMAL_BITS = 120U;
+
+const float SCALING_FACTOR = float(1U << DECIMAL_BITS);
+
+const uint WORD_BITS = BITS_PER_NUM;
+
+fp64 fp64_from_float(float f)
+{
+	return FP64_FROM_FLOAT(f);
+}
+
+fp64 fp64_add(fp64 left, fp64 right)
+{
+	return fp64(i64_add(left.num, right.num));
+}
+
+fp64 fp64_sub(fp64 left, fp64 right)
+{
+	return fp64(i64_sub(left.num, right.num));
+}
+
+fp64 fp64_mul(fp64 left, fp64 right)
+{
+	i64 carry;
+	i64 product = i64_mul_with_carry(left.num, right.num, carry);
+	i64 hi = i64_lshift(carry, WHOLE_BITS);
+	i64 lo = i64_rshift(product, DECIMAL_BITS);
+	return fp64(i64_or(hi, lo));
+}
+
+int fp64_compare(fp64 left, fp64 right)
+{
+	return i64_compare(left.num, right.num);
+}
+
+#endif

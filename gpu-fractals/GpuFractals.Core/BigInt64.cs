@@ -8,32 +8,32 @@ namespace GpuFractals;
 /// NOTE: There already exists a <see cref="Int128" /> class.
 /// This manual implementation is useful for testing the equivalent shader code, however.
 /// </summary>
-public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>, IComparable<int>
+public readonly struct BigInt64 : IComparable<BigInt64>, IEquatable<BigInt64>, IComparable<int>
 {
-	public static readonly BigInt128 MaxValue = new(1, [uint.MaxValue, uint.MaxValue, uint.MaxValue, uint.MaxValue]);
-	public static readonly BigInt128 MinValue = -MaxValue;
+	public static readonly BigInt64 MaxValue = new(1, [uint.MaxValue, uint.MaxValue]);
+	public static readonly BigInt64 MinValue = -MaxValue;
 
-	public BigInt128(uint num)
+	public BigInt64(uint num)
 	{
-		Nums = [0u, 0u, 0u, num];
+		Nums = [0u, num];
 		Sign = 1;
 	}
 
-	public BigInt128(int num)
+	public BigInt64(int num)
 	{
 		if (num >= 0)
 		{
-			Nums = [0, 0, 0, (uint)num];
+			Nums = [0, (uint)num];
 			Sign = 1;
 		}
 		else
 		{
-			Nums = [0, 0, 0, (uint)-num];
+			Nums = [0, (uint)-num];
 			Sign = -1;
 		}
 	}
 
-	public BigInt128(int sign, ImmutableArray<uint> nums)
+	public BigInt64(int sign, ImmutableArray<uint> nums)
 	{
 		Debug.Assert(Math.Abs(sign) == 1);
 		Debug.Assert(nums.Length == LENGTH);
@@ -42,12 +42,12 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		Nums = nums;
 	}
 
-	public BigInt128(BigInt128 other)
+	public BigInt64(BigInt64 other)
 	{
 		this = other;
 	}
 
-	public BigInt128(int sign, UInt128 mag)
+	public BigInt64(int sign, UInt128 mag)
 	{
 		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
 
@@ -60,12 +60,12 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		Nums = builder.MoveToImmutable();
 	}
 
-	public readonly BigInt128 Negate()
+	public readonly BigInt64 Negate()
 	{
-		return new BigInt128(-Sign, Nums);
+		return new BigInt64(-Sign, Nums);
 	}
 
-	private readonly BigInt128 _AddSameSign(BigInt128 right)
+	private readonly BigInt64 _AddSameSign(BigInt64 right)
 	{
 		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
 
@@ -79,7 +79,7 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 
 		builder.Reverse();
 
-		return new BigInt128(Sign, builder.MoveToImmutable());
+		return new BigInt64(Sign, builder.MoveToImmutable());
 	}
 
 
@@ -89,7 +89,7 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 	/// </summary>
 	/// <param name="right"></param>
 	/// <returns></returns>
-	private readonly BigInt128 _SubtractSameSignUnsafe(BigInt128 right)
+	private readonly BigInt64 _SubtractSameSignUnsafe(BigInt64 right)
 	{
 		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
 
@@ -108,11 +108,11 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 
 		builder.Reverse();
 
-		return new BigInt128(Sign, builder.MoveToImmutable());
+		return new BigInt64(Sign, builder.MoveToImmutable());
 	}
 
 
-	private readonly BigInt128 _SubtractSameSign(BigInt128 right)
+	private readonly BigInt64 _SubtractSameSign(BigInt64 right)
 	{
 		// Subtracting away a larger magnitude number, so we have to flip the
 		// direction of subtraction.
@@ -126,7 +126,7 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 
 
 
-	public readonly BigInt128 Add(BigInt128 right)
+	public readonly BigInt64 Add(BigInt64 right)
 	{
 		return Sign.CompareTo(right.Sign) switch
 		{
@@ -136,7 +136,7 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		};
 	}
 
-	public BigInt128 Subtract(BigInt128 right)
+	public BigInt64 Subtract(BigInt64 right)
 	{
 		return Sign.CompareTo(right.Sign) switch
 		{
@@ -145,7 +145,7 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		};
 	}
 
-	public BigInt128 Multiply(BigInt128 right)
+	public BigInt64 Multiply(BigInt64 right)
 	{
 		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
 		for (int i = 0; i < LENGTH; i++)
@@ -176,13 +176,13 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 			}
 		}
 
-		return new BigInt128(Sign * right.Sign, builder.MoveToImmutable());
+		return new BigInt64(Sign * right.Sign, builder.MoveToImmutable());
 	}
 
 	/// <summary>
 	/// Right-shifts the number, preserving the sign.
 	/// </summary>
-	public BigInt128 RShift(int shift)
+	public BigInt64 RShift(int shift)
 	{
 		var (wholeShifts, partialShifts) = Math.DivRem(shift, BITS_PER_NUM);
 
@@ -211,13 +211,13 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 			}
 		}
 
-		return new BigInt128(Sign, builder.MoveToImmutable());
+		return new BigInt64(Sign, builder.MoveToImmutable());
 	}
 
 	/// <summary>
 	/// Left-shifts the number, preserving the sign.
 	/// </summary>
-	public BigInt128 LShift(int shift)
+	public BigInt64 LShift(int shift)
 	{
 		var (wholeShifts, partialShifts) = Math.DivRem(shift, BITS_PER_NUM);
 
@@ -248,10 +248,10 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 
 		builder.Reverse();
 
-		return new BigInt128(Sign, builder.MoveToImmutable());
+		return new BigInt64(Sign, builder.MoveToImmutable());
 	}
 
-	public BigInt128 BitwiseOr(BigInt128 right)
+	public BigInt64 BitwiseOr(BigInt64 right)
 	{
 		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
 
@@ -260,15 +260,15 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 			builder.Add(Nums[i] | right.Nums[i]);
 		}
 
-		return new BigInt128(Sign, builder.MoveToImmutable());
+		return new BigInt64(Sign, builder.MoveToImmutable());
 	}
 
-	public BigInt128 Divide(BigInt128 right)
+	public BigInt64 Divide(BigInt64 right)
 	{
 		return DivRem(right).quotient;
 	}
 
-	public (BigInt128 quotient, BigInt128 remainder) DivRem(BigInt128 right)
+	public (BigInt64 quotient, BigInt64 remainder) DivRem(BigInt64 right)
 	{
 		// Screw it, we don't need to replicate division in the shader,
 		// so we can rely on C#.
@@ -278,52 +278,52 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		var result = UInt128.DivRem(l, r);
 
 		return (
-			new BigInt128(Sign * right.Sign, result.Quotient),
-			new BigInt128(1, result.Remainder)
+			new BigInt64(Sign * right.Sign, result.Quotient),
+			new BigInt64(1, result.Remainder)
 		);
 	}
 
-	public static BigInt128 operator +(BigInt128 left, BigInt128 right)
+	public static BigInt64 operator +(BigInt64 left, BigInt64 right)
 	{
 		return left.Add(right);
 	}
 
-	public static BigInt128 operator -(BigInt128 num)
+	public static BigInt64 operator -(BigInt64 num)
 	{
 		return num.Negate();
 	}
 
-	public static BigInt128 operator -(BigInt128 left, BigInt128 right)
+	public static BigInt64 operator -(BigInt64 left, BigInt64 right)
 	{
 		return left.Subtract(right);
 	}
 
-	public static BigInt128 operator *(BigInt128 left, BigInt128 right)
+	public static BigInt64 operator *(BigInt64 left, BigInt64 right)
 	{
 		return left.Multiply(right);
 	}
 
-	public static BigInt128 operator >>(BigInt128 left, int right)
+	public static BigInt64 operator >>(BigInt64 left, int right)
 	{
 		return left.RShift(right);
 	}
 
-	public static BigInt128 operator <<(BigInt128 left, int right)
+	public static BigInt64 operator <<(BigInt64 left, int right)
 	{
 		return left.LShift(right);
 	}
 
-	public static BigInt128 operator |(BigInt128 left, BigInt128 right)
+	public static BigInt64 operator |(BigInt64 left, BigInt64 right)
 	{
 		return left.BitwiseOr(right);
 	}
 
-	public static BigInt128 operator /(BigInt128 left, BigInt128 right)
+	public static BigInt64 operator /(BigInt64 left, BigInt64 right)
 	{
 		return left.Divide(right);
 	}
 
-	public readonly int CompareMagnitudes(BigInt128 right)
+	public readonly int CompareMagnitudes(BigInt64 right)
 	{
 		for (int i = 0; i < LENGTH; i++)
 		{
@@ -339,7 +339,7 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		return 0;
 	}
 
-	public readonly int CompareTo(BigInt128 right)
+	public readonly int CompareTo(BigInt64 right)
 	{
 		bool isZero = true;
 		for (int i = 0; i < LENGTH; i++)
@@ -386,22 +386,22 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		return $"{magnitude:X}";
 	}
 
-	public readonly bool Equals(BigInt128 other)
+	public readonly bool Equals(BigInt64 other)
 	{
 		return CompareTo(other) == 0;
 	}
 
 	public override readonly bool Equals(object? obj)
 	{
-		return obj is BigInt128 @int && Equals(@int);
+		return obj is BigInt64 @int && Equals(@int);
 	}
 
-	public static bool operator ==(BigInt128 left, BigInt128 right)
+	public static bool operator ==(BigInt64 left, BigInt64 right)
 	{
 		return left.Equals(right);
 	}
 
-	public static bool operator !=(BigInt128 left, BigInt128 right)
+	public static bool operator !=(BigInt64 left, BigInt64 right)
 	{
 		return !(left == right);
 	}
@@ -411,24 +411,24 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		return HashCode.Combine(Sign, Nums);
 	}
 
-	public static (BigInt128 product, BigInt128 carry) MulWithCarry(BigInt128 l, BigInt128 r)
+	public static (BigInt64 product, BigInt64 carry) MulWithCarry(BigInt64 l, BigInt64 r)
 	{
-		const int HALF_WORD_BITS = 64;
-		BigInt128 loMask = (new BigInt128(1) << HALF_WORD_BITS) - new BigInt128(1);
-		BigInt128 hi(BigInt128 x)
+		const int HALF_WORD_BITS = 32;
+		BigInt64 loMask = (new BigInt64(1) << HALF_WORD_BITS) - new BigInt64(1);
+		BigInt64 hi(BigInt64 x)
 		{
 			return x >> HALF_WORD_BITS;
 		}
 
-		BigInt128 lo(BigInt128 x)
+		BigInt64 lo(BigInt64 x)
 		{
 			return x << HALF_WORD_BITS >> HALF_WORD_BITS;
 			// return x & loMask;
 		}
 
-		BigInt128 s0, s1, s2, s3;
+		BigInt64 s0, s1, s2, s3;
 
-		BigInt128 x = lo(l) * lo(r);
+		BigInt64 x = lo(l) * lo(r);
 		s0 = lo(x);
 
 		x = hi(l) * lo(r) + hi(x);
@@ -442,8 +442,8 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 		s2 = lo(x);
 		s3 = hi(x);
 
-		BigInt128 result = s1 << HALF_WORD_BITS | s0;
-		BigInt128 carry = s3 << HALF_WORD_BITS | s2;
+		BigInt64 result = s1 << HALF_WORD_BITS | s0;
+		BigInt64 carry = s3 << HALF_WORD_BITS | s2;
 
 		return (result, carry);
 	}
@@ -486,10 +486,10 @@ public readonly struct BigInt128 : IComparable<BigInt128>, IEquatable<BigInt128>
 
 	public int CompareTo(int other)
 	{
-		return CompareTo(new BigInt128(other));
+		return CompareTo(new BigInt64(other));
 	}
 
-	private const int LENGTH = 4;
+	private const int LENGTH = 2;
 
 	public const int BITS_PER_NUM = 32;
 

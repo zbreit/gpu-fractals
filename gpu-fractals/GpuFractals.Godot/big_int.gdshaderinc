@@ -1,11 +1,11 @@
-#ifndef I128_SHADERINC
-#define I128_SHADERINC
+#ifndef BIG_INT_SHADERINC
+#define BIG_INT_SHADERINC
 
-const int LENGTH = 4;
+const int LENGTH = 2;
 const uint BITS_PER_NUM = 32U;
-const uint HALF_WORD_BITS = 64U;
+const uint HALF_WORD_BITS = 32U;
 
-struct i128 {
+struct i64 {
 	/// <summary>
 	/// Sign of the number, either +/- 1.
 	/// </summary>
@@ -16,13 +16,13 @@ struct i128 {
 	/// (i.e., so [0, 0, 0xDEAD, 0xBEEF] == 0xDEADBEEF).
 	/// Stored as uint32 values to match the shader, which is limited to 32 bits.
 	/// </summary>
-	uvec4 nums;
+	uvec2 nums;
 };
 
 // Private Helpers
 
-i128 _i128_add_same_sign(i128 left, i128 right) {
-	i128 result;
+i64 _i64_add_same_sign(i64 left, i64 right) {
+	i64 result;
 	result.sign = left.sign;
 
 	uint carry = 0u;
@@ -37,8 +37,8 @@ i128 _i128_add_same_sign(i128 left, i128 right) {
 }
 
 // Precondition: sign(left) == sign(right) and abs(left) >= abs(right)
-i128 _i128_sub_same_sign_unsafe(i128 left, i128 right) {
-	i128 result;
+i64 _i64_sub_same_sign_unsafe(i64 left, i64 right) {
+	i64 result;
 	result.sign = left.sign;
 
 	uint borrow = 0u;
@@ -91,7 +91,7 @@ uint _uint_lo(uint x)
  	return result;
 }
 
-int i128_compare_magnitude(i128 left, i128 right)
+int i64_compare_magnitude(i64 left, i64 right)
 {
 	for (int i = 0; i < LENGTH; i++)
 	{
@@ -107,20 +107,20 @@ int i128_compare_magnitude(i128 left, i128 right)
 	return 0;
 }
 
-i128 _i128_sub_same_sign(i128 left, i128 right) {
+i64 _i64_sub_same_sign(i64 left, i64 right) {
 	// Subtracting away a larger magnitude number, so we have to flip the
 	// direction of subtraction.
-	if (i128_compare_magnitude(left, right) < 0)
+	if (i64_compare_magnitude(left, right) < 0)
 	{
-		i128 result = _i128_sub_same_sign_unsafe(right, left);
+		i64 result = _i64_sub_same_sign_unsafe(right, left);
 		result.sign = -result.sign;
 		return result;
 	}
 
-	return _i128_sub_same_sign_unsafe(left, right);
+	return _i64_sub_same_sign_unsafe(left, right);
 }
 
-int i128_compare(i128 left, i128 right)
+int i64_compare(i64 left, i64 right)
 {
 	bool isZero = true;
 	for (int i = 0; i < LENGTH; i++)
@@ -144,39 +144,39 @@ int i128_compare(i128 left, i128 right)
 	return isZero ? 0 : sign(left.sign - right.sign);
 }
 
-i128 i128_negate(i128 num)
+i64 i64_negate(i64 num)
 {
-	return i128(-num.sign, num.nums);
+	return i64(-num.sign, num.nums);
 }
 
-i128 i128_add(i128 left, i128 right)
+i64 i64_add(i64 left, i64 right)
 {
 	int signDiff = left.sign - right.sign;
 	if (signDiff > 0) {
-		return _i128_sub_same_sign(left, i128_negate(right));
+		return _i64_sub_same_sign(left, i64_negate(right));
 	}
 
 	if (signDiff < 0) {
-		return _i128_sub_same_sign(right, i128_negate(left));
+		return _i64_sub_same_sign(right, i64_negate(left));
 	}
 
-	return _i128_add_same_sign(left, right);
+	return _i64_add_same_sign(left, right);
 }
 
-i128 i128_sub(i128 left, i128 right)
+i64 i64_sub(i64 left, i64 right)
 {
 	int signDiff = left.sign - right.sign;
 	if (signDiff < 0 || signDiff > 0)
 	{
-		return _i128_add_same_sign(left, i128_negate(right));
+		return _i64_add_same_sign(left, i64_negate(right));
 	}
 
-	return _i128_sub_same_sign(left, right);
+	return _i64_sub_same_sign(left, right);
 }
 
-i128 i128_mul(i128 left, i128 right)
+i64 i64_mul(i64 left, i64 right)
 {
-	i128 result = i128(left.sign * right.sign, uvec4(0, 0, 0, 0));
+	i64 result = i64(left.sign * right.sign, uvec2(0, 0));
 
 	for (int rDigit = LENGTH - 1; rDigit >= 0; rDigit--)
 	{
@@ -208,12 +208,12 @@ i128 i128_mul(i128 left, i128 right)
 /// <summary>
 /// Right-shifts the number, preserving the sign.
 /// </summary>
-i128 i128_rshift(i128 val, uint shift)
+i64 i64_rshift(i64 val, uint shift)
 {
 	int wholeShifts = int(shift / BITS_PER_NUM);
 	uint partialShifts = shift % BITS_PER_NUM;
 
-	i128 result;
+	i64 result;
 	result.sign = val.sign;
 
 	// Use a shift of BITS_PER_NUM does not 0 out a number in C#. Instead,
@@ -245,12 +245,12 @@ i128 i128_rshift(i128 val, uint shift)
 /// <summary>
 /// Left-shifts the number, preserving the sign.
 /// </summary>
-i128 i128_lshift(i128 val, uint shift)
+i64 i64_lshift(i64 val, uint shift)
 {
 	int wholeShifts = int(shift / BITS_PER_NUM);
 	uint partialShifts = shift % BITS_PER_NUM;
 
-	i128 result;
+	i64 result;
 	result.sign = val.sign;
 
 	// Use a shift of BITS_PER_NUM does not 0 out a number in C#. Instead,
@@ -279,9 +279,9 @@ i128 i128_lshift(i128 val, uint shift)
 	return result;
 }
 
-i128 i128_or(i128 left, i128 right)
+i64 i64_or(i64 left, i64 right)
 {
-	i128 result;
+	i64 result;
 	result.sign = left.sign;
 
 	for (int i = 0; i < LENGTH; i++)
@@ -292,36 +292,36 @@ i128 i128_or(i128 left, i128 right)
 	return result;
 }
 
-i128 _i128_hi(i128 x)
+i64 _i64_hi(i64 x)
 {
-	return i128_rshift(x, HALF_WORD_BITS);
+	return i64_rshift(x, HALF_WORD_BITS);
 }
 
-i128 _i128_lo(i128 x)
+i64 _i64_lo(i64 x)
 {
-	return i128_rshift(i128_lshift(x, HALF_WORD_BITS), HALF_WORD_BITS);
+	return i64_rshift(i64_lshift(x, HALF_WORD_BITS), HALF_WORD_BITS);
 }
 
-i128 i128_mul_with_carry(i128 l, i128 r, out i128 carry)
+i64 i64_mul_with_carry(i64 l, i64 r, out i64 carry)
 {
- 	i128 s0, s1, s2, s3;
+ 	i64 s0, s1, s2, s3;
 
- 	i128 x = i128_mul(_i128_lo(l), _i128_lo(r));
- 	s0 = _i128_lo(x);
+ 	i64 x = i64_mul(_i64_lo(l), _i64_lo(r));
+ 	s0 = _i64_lo(x);
 
- 	x = i128_add(i128_mul(_i128_hi(l), _i128_lo(r)), _i128_hi(x));
- 	s1 = _i128_lo(x);
- 	s2 = _i128_hi(x);
+ 	x = i64_add(i64_mul(_i64_hi(l), _i64_lo(r)), _i64_hi(x));
+ 	s1 = _i64_lo(x);
+ 	s2 = _i64_hi(x);
 
- 	x = i128_add(s1, i128_mul(_i128_lo(l), _i128_hi(r)));
- 	s1 = _i128_lo(x);
+ 	x = i64_add(s1, i64_mul(_i64_lo(l), _i64_hi(r)));
+ 	s1 = _i64_lo(x);
 
- 	x = i128_add(i128_add(s2, i128_mul(_i128_hi(l), _i128_hi(r))), _i128_hi(x));
- 	s2 = _i128_lo(x);
- 	s3 = _i128_hi(x);
+ 	x = i64_add(i64_add(s2, i64_mul(_i64_hi(l), _i64_hi(r))), _i64_hi(x));
+ 	s2 = _i64_lo(x);
+ 	s3 = _i64_hi(x);
 
- 	i128 result = i128_or(i128_lshift(s1, HALF_WORD_BITS), s0);
- 	carry = i128_or(i128_lshift(s3, HALF_WORD_BITS), s2);
+ 	i64 result = i64_or(i64_lshift(s1, HALF_WORD_BITS), s0);
+ 	carry = i64_or(i64_lshift(s3, HALF_WORD_BITS), s2);
 
  	return result;
  }
