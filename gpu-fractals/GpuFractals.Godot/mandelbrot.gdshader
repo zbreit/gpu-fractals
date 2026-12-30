@@ -24,9 +24,9 @@
  	Complex z = COMPLEX_ZERO;
 
  	for(int i = 0; i < MAX_ITERS; ++i) {
- 		 z = plus(mul(z, z), c);
+ 		 z = complex_plus(complex_mul(z, z), c);
 
- 		  if(fp128_compare(square_mag(z), ESCAPE_MAG_SQUARED) > 0) {
+ 		  if(fp128_compare(complex_square_mag(z), ESCAPE_MAG_SQUARED) > 0) {
  		 	return i;
  		  }
  	}
@@ -35,7 +35,7 @@
  }
 
  int get_sign(int i) {
- 	return signs[i] ? 1 : -1;
+ 	return signs[i] ? -1 : 1;
  }
 
  void fragment() {

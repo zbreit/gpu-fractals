@@ -12,6 +12,7 @@ public class GraphBounds
 	public FixedPoint8_120 y0;
 	public FixedPoint8_120 y1;
 
+
 	public static int GetSign(byte signFlags, int i)
 	{
 		int val = (signFlags >> i) & 1;
@@ -19,6 +20,7 @@ public class GraphBounds
 		return val == 1 ? -1 : 1;
 	}
 
+	// Godot passes uvec4's in Vector4I, so we have to bitwise reinterpret the values.
 	public static ImmutableArray<uint> ToArray(Vector4I vec)
 	{
 		return [
@@ -29,6 +31,7 @@ public class GraphBounds
 		];
 	}
 
+	// Godot passes uvec4's in Vector4I, so we have to bitwise reinterpret the values.
 	public static Vector4I ToVector(ImmutableArray<uint> arr)
 	{
 		Vector4I result = new();
