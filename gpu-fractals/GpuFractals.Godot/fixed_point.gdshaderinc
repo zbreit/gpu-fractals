@@ -20,7 +20,7 @@ const uint WHOLE_BITS = 8U;
 /// <summary>
 /// Decimal bits.
 /// </summary>
-const uint DECIMAL_BITS = 120U;
+const uint DECIMAL_BITS = 56U;
 
 const float SCALING_FACTOR = float(1U << DECIMAL_BITS);
 

@@ -4,6 +4,7 @@
 const int LENGTH = 2;
 const uint BITS_PER_NUM = 32U;
 const uint HALF_WORD_BITS = 32U;
+const uint UINT_HALF_WORD_BITS = 16U;
 
 struct i64 {
 	/// <summary>
@@ -13,8 +14,8 @@ struct i64 {
 	/// <summary>
 	/// The internal numbers, stored from most-to-least significant.
 	/// The ordering of the numbers was chosen for enhanced readability
-	/// (i.e., so [0, 0, 0xDEAD, 0xBEEF] == 0xDEADBEEF).
-	/// Stored as uint32 values to match the shader, which is limited to 32 bits.
+	/// (i.e., so [0xDEAD, 0xBEEF] == 0xDEADBEEF).
+	/// Stored as uint32 values to match the shader, whose max data size is 32 bits.
 	/// </summary>
 	uvec2 nums;
 };
@@ -57,12 +58,12 @@ i64 _i64_sub_same_sign_unsafe(i64 left, i64 right) {
 
 uint _uint_hi(uint x)
 {
-	return x >> 16u;
+	return x >> UINT_HALF_WORD_BITS;
 }
 
 uint _uint_lo(uint x)
 {
-	return ((1U << 16u) - 1u) & x;
+	return ((1U << UINT_HALF_WORD_BITS) - 1u) & x;
 }
 
 // From https://stackoverflow.com/a/1815371
@@ -85,8 +86,8 @@ uint _uint_lo(uint x)
  	s2 = _uint_lo(x);
  	s3 = _uint_hi(x);
 
- 	uint result = s1 << 16u | s0;
- 	carry = s3 << 16u | s2;
+ 	uint result = s1 << UINT_HALF_WORD_BITS | s0;
+ 	carry = s3 << UINT_HALF_WORD_BITS | s2;
 
  	return result;
 }
