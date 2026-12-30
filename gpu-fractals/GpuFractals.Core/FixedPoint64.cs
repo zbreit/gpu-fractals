@@ -103,24 +103,10 @@ public readonly struct FixedPoint8_56 : IComparable<FixedPoint8_56>, IEquatable<
         {
             builder.Append('-');
         }
-        builder.Append("0x");
-        builder.Append($"{wholePart.GetMagnitude():X}");
-        builder.Append('.');
 
-        // We can omit any trailing zeros, so find the index of the last
-        // non-zero value. That's our stop index.
-        (uint num, int stopIndex) = decimalPart.Nums.Select((num, i) => (num, i)).LastOrDefault((t) => t.num != 0);
-        for (int i = 0; i <= stopIndex; i++)
-        {
-            if (i == stopIndex)
-            {
-                builder.Append($"{decimalPart.Nums[i]:X}");
-            }
-            else
-            {
-                builder.Append($"{decimalPart.Nums[i]:X8}");
-            }
-        }
+        decimal decimalVal = decimalPart.GetMagnitude() / (decimal)SCALING_FACTOR + wholePart.GetMagnitude();
+
+        builder.Append(decimalVal);
 
         return builder.ToString();
     }

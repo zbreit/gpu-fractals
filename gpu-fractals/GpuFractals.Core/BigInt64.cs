@@ -47,7 +47,7 @@ public readonly struct BigInt64 : IComparable<BigInt64>, IEquatable<BigInt64>, I
 		this = other;
 	}
 
-	public BigInt64(int sign, UInt128 mag)
+	public BigInt64(int sign, ulong mag)
 	{
 		var builder = ImmutableArray.CreateBuilder<uint>(LENGTH);
 
@@ -272,10 +272,10 @@ public readonly struct BigInt64 : IComparable<BigInt64>, IEquatable<BigInt64>, I
 	{
 		// Screw it, we don't need to replicate division in the shader,
 		// so we can rely on C#.
-		UInt128 l = GetMagnitude();
-		UInt128 r = right.GetMagnitude();
+		ulong l = GetMagnitude();
+		ulong r = right.GetMagnitude();
 
-		var result = UInt128.DivRem(l, r);
+		var result = ulong.DivRem(l, r);
 
 		return (
 			new BigInt64(Sign * right.Sign, result.Quotient),
@@ -363,13 +363,13 @@ public readonly struct BigInt64 : IComparable<BigInt64>, IEquatable<BigInt64>, I
 		return isZero ? 0 : Sign.CompareTo(right.Sign);
 	}
 
-	public UInt128 GetMagnitude()
+	public ulong GetMagnitude()
 	{
-		UInt128 num = 0;
+		ulong num = 0;
 
 		for (int i = 0; i < LENGTH; i++)
 		{
-			num |= (UInt128)Nums[i] << (BITS_PER_NUM * (LENGTH - i - 1));
+			num |= (ulong)Nums[i] << (BITS_PER_NUM * (LENGTH - i - 1));
 		}
 
 		return num;
@@ -377,13 +377,13 @@ public readonly struct BigInt64 : IComparable<BigInt64>, IEquatable<BigInt64>, I
 
 	public override string ToString()
 	{
-		UInt128 magnitude = GetMagnitude();
+		ulong magnitude = GetMagnitude();
 		if (Sign == -1)
 		{
-			return $"-{magnitude:X}";
+			return $"-{magnitude}";
 		}
 
-		return $"{magnitude:X}";
+		return $"{magnitude}";
 	}
 
 	public readonly bool Equals(BigInt64 other)
