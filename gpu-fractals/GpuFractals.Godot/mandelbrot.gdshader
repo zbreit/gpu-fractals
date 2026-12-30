@@ -24,11 +24,11 @@
  	Complex z = COMPLEX_ZERO;
 
  	for(int i = 0; i < MAX_ITERS; ++i) {
- 		// z = plus(mul(z, z), c);
+ 		 z = plus(mul(z, z), c);
 
- 		//  if(fp128_compare(square_mag(z), ESCAPE_MAG_SQUARED) > 0) {
- 		// 	return i;
- 		//  }
+ 		  if(fp128_compare(square_mag(z), ESCAPE_MAG_SQUARED) > 0) {
+ 		 	return i;
+ 		  }
  	}
 
  	return -1;
@@ -53,7 +53,7 @@
 
 	int i = mandelbrot(c);
 
-		// TODO: why does it crash?
+	// TODO: why does it crash?
 	if (i < 0) {
 		COLOR = vec4(0, 0, 0, 1);
 	}

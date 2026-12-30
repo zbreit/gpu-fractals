@@ -36,12 +36,11 @@ i128 _i128_add_same_sign(i128 left, i128 right) {
 	return result;
 }
 
-i128 _i128_sub_same_sign(i128 left, i128 right) {
+// Precondition: sign(left) == sign(right) and abs(left) >= abs(right)
+i128 _i128_sub_same_sign_unsafe(i128 left, i128 right) {
 	i128 result;
 	result.sign = left.sign;
 
-	// At this point, we know that the signs match and
-	// magnitude(this) >= magnitude(right). We can safely subtract.
 	uint borrow = 0u;
 	for (int i = LENGTH - 1; i >= 0; i--)
 	{
@@ -90,14 +89,6 @@ uint _uint_lo(uint x)
  	carry = s3 << 16u | s2;
 
  	return result;
- }
-
-i128 i128_from_uint(uint num) {
-	return i128(1, uvec4(0u, 0u, 0u, num));
-}
-
-i128 i128_from_int(int num) {
-	return i128(num >= 0 ? 1 : -1, uvec4(0u, 0u, 0u, abs(num)));
 }
 
 int i128_compare_magnitude(i128 left, i128 right)
@@ -114,6 +105,19 @@ int i128_compare_magnitude(i128 left, i128 right)
 	}
 
 	return 0;
+}
+
+i128 _i128_sub_same_sign(i128 left, i128 right) {
+	// Subtracting away a larger magnitude number, so we have to flip the
+	// direction of subtraction.
+	if (i128_compare_magnitude(left, right) < 0)
+	{
+		i128 result = _i128_sub_same_sign_unsafe(right, left);
+		result.sign = -result.sign;
+		return result;
+	}
+
+	return _i128_sub_same_sign_unsafe(left, right);
 }
 
 int i128_compare(i128 left, i128 right)
@@ -165,15 +169,6 @@ i128 i128_sub(i128 left, i128 right)
 	if (signDiff < 0 || signDiff > 0)
 	{
 		return _i128_add_same_sign(left, i128_negate(right));
-	}
-
-	// Subtracting away a larger magnitude number, so we have to flip the
-	// direction of subtraction.
-	if (i128_compare_magnitude(left, right) < 0)
-	{
-		i128 result = _i128_sub_same_sign(right, left);
-		result.sign = -result.sign;
-		return result;
 	}
 
 	return _i128_sub_same_sign(left, right);
@@ -284,19 +279,6 @@ i128 i128_lshift(i128 val, uint shift)
 	return result;
 }
 
-//i128 i128_and(i128 left, i128 right)
-//{
-//	i128 result;
-//	result.sign = left.sign;
-//
-//	for (int i = 0; i < LENGTH; i++)
-//	{
-//		result.nums[i] = left.nums[i] & right.nums[i];
-//	}
-//
-//	return result;
-//}
-//
 i128 i128_or(i128 left, i128 right)
 {
 	i128 result;

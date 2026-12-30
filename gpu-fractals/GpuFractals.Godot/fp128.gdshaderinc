@@ -26,16 +26,6 @@ const float SCALING_FACTOR = float(1U << DECIMAL_BITS);
 
 const uint WORD_BITS = BITS_PER_NUM;
 
-fp128 fp128_from_uint(uint i)
-{
-	return fp128(i128_lshift(i128_from_uint(i), DECIMAL_BITS));
-}
-
-fp128 fp128_from_uint(int i)
-{
-	return fp128(i128_lshift(i128_from_int(i), DECIMAL_BITS));
-}
-
 fp128 fp128_from_float(float f)
 {
 	return FP128_FROM_FLOAT(f);
@@ -58,11 +48,6 @@ fp128 fp128_mul(fp128 left, fp128 right)
 	i128 hi = i128_lshift(carry, WHOLE_BITS);
 	i128 lo = i128_rshift(product, DECIMAL_BITS);
 	return fp128(i128_or(hi, lo));
-}
-
-fp128 fp128_negate(fp128 val)
-{
-	return fp128(i128_negate(val.num));
 }
 
 int fp128_compare(fp128 left, fp128 right)
