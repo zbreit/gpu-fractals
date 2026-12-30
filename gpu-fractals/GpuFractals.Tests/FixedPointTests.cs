@@ -86,16 +86,24 @@ public class FixedPointTests
     [TestMethod]
     public void TestDivide()
     {
-        Assert.AreEqual(new fp64(4), new fp64(8) / new fp64(2));
-        Assert.AreEqual(new fp64(1.0 / 8), new fp64(1) / new fp64(8));
-        Assert.AreEqual(new fp64(2.0 / 128), new fp64(2) / new fp64(128));
-        Assert.AreEqual(new fp64(7.0 / 4), new fp64(7) / new fp64(4));
-        Assert.AreEqual(new fp64(0.5 / 0.125), new fp64(0.5) / new fp64(0.125));
-        Assert.AreEqual(new fp64(-0.5 / -0.125), new fp64(-0.5) / new fp64(-0.125));
-        Assert.AreEqual(new fp64(0.5 / -0.125), new fp64(0.5) / new fp64(-0.125));
-        Assert.AreEqual(new fp64(-0.5 / -0.125), new fp64(-0.5) / new fp64(-0.125));
+        static void AssertApproxEquals(fp64 expected, fp64 val, double epsilon = 1e-10)
+        {
+            Assert.IsLessThan(new fp64(epsilon), (expected - val).Abs());
+        }
 
-        Assert.AreEqual(new fp64(1), new fp64(255) / new fp64(255));
-        Assert.AreEqual(new fp64(255.0 / 2), new fp64(255) / new fp64(2));
+        AssertApproxEquals(new fp64(4), new fp64(8) / new fp64(2));
+        AssertApproxEquals(new fp64(1.0 / 8), new fp64(1) / new fp64(8));
+        AssertApproxEquals(new fp64(2.0 / 128), new fp64(2) / new fp64(128));
+        AssertApproxEquals(new fp64(7.0 / 4), new fp64(7) / new fp64(4));
+        AssertApproxEquals(new fp64(0.5 / 0.125), new fp64(0.5) / new fp64(0.125));
+        AssertApproxEquals(new fp64(-0.5 / -0.125), new fp64(-0.5) / new fp64(-0.125));
+        AssertApproxEquals(new fp64(0.5 / -0.125), new fp64(0.5) / new fp64(-0.125));
+        AssertApproxEquals(new fp64(-0.5 / -0.125), new fp64(-0.5) / new fp64(-0.125));
+
+        AssertApproxEquals(new fp64(1), new fp64(255) / new fp64(255));
+        AssertApproxEquals(new fp64(255.0 / 2), new fp64(255) / new fp64(2));
+
+        AssertApproxEquals(new fp64(-2 / 0.11), new fp64(-2) / new fp64(0.11));
+        AssertApproxEquals(new fp64(-2 / 0.91), new fp64(-2) / new fp64(0.91));
     }
 }

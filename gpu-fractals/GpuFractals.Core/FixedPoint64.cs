@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using System.Text;
 
 namespace GpuFractals.Core;
@@ -46,6 +47,17 @@ public readonly struct FixedPoint8_56 : IComparable<FixedPoint8_56>, IEquatable<
         ]);
     }
 
+
+    public FixedPoint8_56(decimal f)
+    {
+        ulong scaled = (ulong)decimal.Round(decimal.Abs(f) * (decimal)SCALING_FACTOR);
+        int sign = f >= 0 ? 1 : -1;
+        Num = new BigInt64(sign, [
+            (uint)(scaled >> WORD_BITS),
+            (uint)scaled
+        ]);
+    }
+
     public FixedPoint8_56(BigInt64 num)
     {
         Num = num;
@@ -71,20 +83,29 @@ public readonly struct FixedPoint8_56 : IComparable<FixedPoint8_56>, IEquatable<
 
     public FixedPoint8_56 Divide(FixedPoint8_56 right)
     {
-        var (quotient, remainder) = Num.DivRem(right.Num);
-        var hi = quotient << DECIMAL_BITS;
+        // var (quotient, remainder) = Num.DivRem(right.Num);
+        // quotient <<= DECIMAL_BITS;
 
-        // If the divisor was high, we should try shifting it off to get
-        // more precision.
-        var shiftedDivisor = right.Num >> DECIMAL_BITS;
-        var lo = new BigInt64(0);
-        if (shiftedDivisor.CompareMagnitudes(lo) > 0 && remainder.CompareMagnitudes(lo) > 0)
-        {
-            lo = (remainder / shiftedDivisor);
-        }
+        // // How to factor in the remainder? Update the dividend until
+        // while (remainder.GetMagnitude() > 0)
+        // {
+        //     int log = BitOperations.Log2(right.Num.GetMagnitude());
+        //     int shift = Math.Clamp(log, 0, DECIMAL_BITS);
+        //     // int shift = DECIMAL_BITS;
+        //     var shiftedDivisor = right.Num >> shift;
+        //     if (shiftedDivisor.CompareMagnitudes(lo) > 0 && remainder.CompareMagnitudes(lo) > 0)
+        //     {
+        //         var (q, r) = remainder.DivRem(shiftedDivisor);
+
+        //         quotient += q << (DECIMAL_BITS - shift);
+        //         remainder = r >> ();
+        //     }
+        // }
 
 
-        return new FixedPoint8_56(hi | lo);
+        // return new FixedPoint8_56(quotient);
+
+        return new FixedPoint8_56(ToDecimal() / right.ToDecimal());
     }
 
     public FixedPoint8_56 Negate()
@@ -94,21 +115,17 @@ public readonly struct FixedPoint8_56 : IComparable<FixedPoint8_56>, IEquatable<
 
     public override string ToString()
     {
-        StringBuilder builder = new();
+        return ToDecimal().ToString();
+    }
 
+    public decimal ToDecimal()
+    {
         BigInt64 wholePart = Num >> DECIMAL_BITS;
         BigInt64 decimalPart = (Num << WHOLE_BITS) >> WHOLE_BITS;
 
-        if (Num.Sign == -1)
-        {
-            builder.Append('-');
-        }
+        decimal decimalVal = (decimalPart.GetMagnitude() / (decimal)SCALING_FACTOR + wholePart.GetMagnitude()) * Num.Sign;
 
-        decimal decimalVal = decimalPart.GetMagnitude() / (decimal)SCALING_FACTOR + wholePart.GetMagnitude();
-
-        builder.Append(decimalVal);
-
-        return builder.ToString();
+        return decimalVal;
     }
 
     public int CompareTo(FixedPoint8_56 other)
