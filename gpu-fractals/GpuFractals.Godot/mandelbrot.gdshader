@@ -58,10 +58,10 @@ instance uniform bool use_low_precision = false;
 
 
 int run_mandelbrot_low_precision(vec2 uv) {
-	float x0_f = fp64_to_float(fp64(i64(get_sign(0), x0)));
-	float x1_f = fp64_to_float(fp64(i64(get_sign(2), x1)));
-	float y0_f = fp64_to_float(fp64(i64(get_sign(1), y0)));
-	float y1_f = fp64_to_float(fp64(i64(get_sign(3), y1)));
+	float x0_f = fp64_to_float(i64(get_sign(0), x0));
+	float x1_f = fp64_to_float(i64(get_sign(2), x1));
+	float y0_f = fp64_to_float(i64(get_sign(1), y0));
+	float y1_f = fp64_to_float(i64(get_sign(3), y1));
 
 	//// Note: UV goes from top left (0, 0) to bottom right (1, 1), which
 	//// matches the convention from the bounds that (x0, y0) is the top-left
@@ -74,10 +74,10 @@ int run_mandelbrot_low_precision(vec2 uv) {
 }
 
 int run_mandelbrot_high_precision(vec2 uv) {
-	fp64 x0_f = fp64(i64(get_sign(0), x0));
-	fp64 y0_f = fp64(i64(get_sign(1), y0));
-	fp64 x1_f = fp64(i64(get_sign(2), x1));
-	fp64 y1_f = fp64(i64(get_sign(3), y1));
+	fp64 x0_f = fp64(get_sign(0), x0);
+	fp64 y0_f = fp64(get_sign(1), y0);
+	fp64 x1_f = fp64(get_sign(2), x1);
+	fp64 y1_f = fp64(get_sign(3), y1);
 
 	//// Note: UV goes from top left (0, 0) to bottom right (1, 1), which
 	//// matches the convention from the bounds that (x0, y0) is the top-left
