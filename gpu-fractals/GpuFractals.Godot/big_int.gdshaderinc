@@ -293,6 +293,19 @@ i64 i64_or(i64 left, i64 right)
 	return result;
 }
 
+i64 i64_and(i64 left, i64 right)
+{
+	i64 result;
+	result.sign = left.sign;
+
+	for (int i = 0; i < LENGTH; i++)
+	{
+		result.nums[i] = left.nums[i] & right.nums[i];
+	}
+
+	return result;
+}
+
 i64 _i64_hi(i64 x)
 {
 	return i64_rshift(x, HALF_WORD_BITS);
@@ -300,24 +313,29 @@ i64 _i64_hi(i64 x)
 
 i64 _i64_lo(i64 x)
 {
-	return i64_rshift(i64_lshift(x, HALF_WORD_BITS), HALF_WORD_BITS);
+	return i64_and(x, i64(1, uvec2(0U, 0xFFFFFFFFU)));
 }
 
 i64 i64_mul_with_carry(i64 l, i64 r, out i64 carry)
 {
  	i64 s0, s1, s2, s3;
+	
+	i64 lo_l = _i64_lo(l);
+	i64 lo_r = _i64_lo(r);
+	i64 hi_l = _i64_hi(l);
+	i64 hi_r = _i64_hi(r);
 
- 	i64 x = i64_mul(_i64_lo(l), _i64_lo(r));
+ 	i64 x = i64_mul(lo_l, lo_r);
  	s0 = _i64_lo(x);
 
- 	x = i64_add(i64_mul(_i64_hi(l), _i64_lo(r)), _i64_hi(x));
+ 	x = i64_add(i64_mul(hi_l, lo_r), _i64_hi(x));
  	s1 = _i64_lo(x);
  	s2 = _i64_hi(x);
 
- 	x = i64_add(s1, i64_mul(_i64_lo(l), _i64_hi(r)));
+ 	x = i64_add(s1, i64_mul(lo_l, hi_r));
  	s1 = _i64_lo(x);
 
- 	x = i64_add(i64_add(s2, i64_mul(_i64_hi(l), _i64_hi(r))), _i64_hi(x));
+ 	x = i64_add(i64_add(s2, i64_mul(hi_l, hi_r)), _i64_hi(x));
  	s2 = _i64_lo(x);
  	s3 = _i64_hi(x);
 
