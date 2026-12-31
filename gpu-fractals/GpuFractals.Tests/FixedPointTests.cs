@@ -106,4 +106,13 @@ public class FixedPointTests
         AssertApproxEquals(new fp64(-2 / 0.11), new fp64(-2) / new fp64(0.11));
         AssertApproxEquals(new fp64(-2 / 0.91), new fp64(-2) / new fp64(0.91));
     }
+
+    [TestMethod]
+    public void TestToFloat()
+    {
+        Assert.AreEqual(2.5f, new fp64(2.5f).ToFloat(), delta: 1e-5f);
+        Assert.AreEqual(255.1234, new fp64(255.1234).ToFloat(), delta: 1e-5f);
+        Assert.AreEqual(1e-10, new fp64(1e-10).ToFloat(), delta: 1e-12f);
+        Assert.AreEqual(-1e-10, new fp64(-1e-10).ToFloat(), delta: 1e-12f);
+    }
 }

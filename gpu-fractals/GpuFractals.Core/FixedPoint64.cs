@@ -1,7 +1,3 @@
-using System;
-using System.Numerics;
-using System.Text;
-
 namespace GpuFractals.Core;
 
 /// <summary>
@@ -111,6 +107,17 @@ public readonly struct FixedPoint8_56 : IComparable<FixedPoint8_56>, IEquatable<
     public FixedPoint8_56 Negate()
     {
         return new FixedPoint8_56(-Num);
+    }
+
+    public float ToFloat()
+    {
+        float hi = Num.Nums[0];
+        float lo = Num.Nums[1];
+        float scaleUp = 4294967296.0f;
+        float scaleDown = (float)SCALING_FACTOR;
+        float result = Num.Sign * ((hi * scaleUp) + lo) / scaleDown;
+
+        return result;
     }
 
     public override string ToString()

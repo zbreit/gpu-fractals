@@ -1,5 +1,7 @@
 using Godot;
 using GpuFractals.Core;
+using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 
@@ -177,12 +179,15 @@ public partial class FractalViewer : TextureRect
 						return;
 				}
 
-				var newBounds = ZoomTo(_currentBounds, _currX, _currY, zoom);
-
-				// NOCOMMIT: debugging
-				// newBounds.x0 = _currentBounds.x0;
-				// newBounds.x1 = _currentBounds.x1;
-				SetBounds(newBounds);
+				try
+				{
+					var newBounds = ZoomTo(_currentBounds, _currX, _currY, zoom);
+					SetBounds(newBounds);
+				}
+				catch (OverflowException)
+				{
+					GD.Print("Overflow attempt!");
+				}
 				break;
 		}
 	}
@@ -232,6 +237,17 @@ public partial class FractalViewer : TextureRect
 	{
 		_currentBounds = newBounds;
 		_currentBounds.UpdateGraph(this);
+
+		// NOCOMMIT
+		List<FixedPoint8_56> vals = [_currentBounds.x0, _currentBounds.x1, _currentBounds.y0, _currentBounds.y1];
+		foreach (var val in vals)
+		{
+			decimal error = decimal.Abs(val.ToDecimal() - (decimal)val.ToFloat());
+			if (error > (decimal)1e-3)
+			{
+				GD.Print($"Error of {error}");
+			}
+		}
 	}
 
 	private static FixedPoint8_56 MapRange(FixedPoint8_56 x, FixedPoint8_56 x0, FixedPoint8_56 w0, FixedPoint8_56 x1, FixedPoint8_56 w1)
@@ -280,14 +296,6 @@ public partial class FractalViewer : TextureRect
 		var y1 = y0 + H / zoomFp;
 
 		return new GraphBounds() { x0 = x0, y0 = y0, x1 = x1, y1 = y1 };
-
-		// return new GraphBounds()
-		// {
-		// 	x0 = px - new FixedPoint8_56(0.5),
-		// 	x1 = px + new FixedPoint8_56(0.5),
-		// 	y0 = py + new FixedPoint8_56(0.5),
-		// 	y1 = py - new FixedPoint8_56(0.5),
-		// };
 	}
 
 	private Rect2 _windowRect;

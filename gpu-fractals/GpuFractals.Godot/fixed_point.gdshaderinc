@@ -22,7 +22,7 @@ const uint WHOLE_BITS = 8U;
 /// </summary>
 const uint DECIMAL_BITS = 56U;
 
-const float SCALING_FACTOR = float(1U << DECIMAL_BITS);
+const float SCALING_FACTOR = 72057594037927936.0; // 1 << 56
 
 const uint WORD_BITS = BITS_PER_NUM;
 
@@ -53,6 +53,14 @@ fp64 fp64_mul(fp64 left, fp64 right)
 int fp64_compare(fp64 left, fp64 right)
 {
 	return i64_compare(left.num, right.num);
+}
+
+float fp64_to_float(fp64 val) {
+	float hi = float(val.num.nums[0]);
+	float lo = float(val.num.nums[1]);
+	const float SCALE_UP = 4294967296.0; // pow(2, 32)
+
+	return ((hi * SCALE_UP) + lo) / SCALING_FACTOR * float(val.num.sign);
 }
 
 #endif
