@@ -8,7 +8,7 @@ struct complex_fp {
 	fp64 imag;
 };
 
-const complex_fp COMPLEX_ZERO = complex_fp(fp64(1, uvec2(0, 0)), fp64(1, uvec2(0, 0)));
+const complex_fp COMPLEX_ZERO = complex_fp(fp64(i64(1, uvec2(0, 0))), fp64(i64(1, uvec2(0, 0))));
 
 complex_fp complex_fp_mul(complex_fp a, complex_fp b) {
 	return complex_fp(
